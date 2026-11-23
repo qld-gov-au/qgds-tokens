@@ -4,7 +4,7 @@ import type {
   LocalVariable,
   LocalVariableCollection,
 } from "@figma/rest-api-spec";
-import { normalizeFigmaColors } from "../src/normalizeFigmaColors";
+import { normaliseFigmaColors } from "../src/normaliseFigmaColors";
 
 /**
  * Creates a local Figma collection fixture.
@@ -155,7 +155,7 @@ function createResponse(): GetLocalVariablesResponse {
 
 describe("normalizeFigmaColors", () => {
   it("generates one DTCG file per collection mode and preserves composition metadata", () => {
-    const files = normalizeFigmaColors(createResponse());
+    const files = normaliseFigmaColors(createResponse());
     const base = files.find((file) => file.collection === "Base");
     const themeLight = files.find(
       (file) => file.collection === "Theme" && file.mode === "light",
@@ -207,7 +207,7 @@ describe("normalizeFigmaColors", () => {
       id: "palette-brand",
     };
 
-    expect(() => normalizeFigmaColors(response)).toThrow(
+    expect(() => normaliseFigmaColors(response)).toThrow(
       /Figma variable alias cycle detected/,
     );
   });
@@ -223,7 +223,7 @@ describe("normalizeFigmaColors", () => {
       id: "missing-color",
     };
 
-    expect(() => normalizeFigmaColors(response)).toThrow(
+    expect(() => normaliseFigmaColors(response)).toThrow(
       'Alias target "missing-color" does not exist in the Figma response.',
     );
   });
@@ -238,7 +238,7 @@ describe("normalizeFigmaColors", () => {
       { "base-default": { r: 0, g: 0, b: 1, a: 1 } },
     );
 
-    expect(() => normalizeFigmaColors(response)).toThrow(
+    expect(() => normaliseFigmaColors(response)).toThrow(
       /both normalize to "color-blue"/,
     );
   });
@@ -254,7 +254,7 @@ describe("normalizeFigmaColors", () => {
       opacity: 150,
     };
 
-    expect(() => normalizeFigmaColors(response)).toThrow(
+    expect(() => normaliseFigmaColors(response)).toThrow(
       /opacity outside the range 0 to 100 percent/,
     );
   });

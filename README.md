@@ -88,7 +88,7 @@ placeholder values, then run the fetch command:
 ```bash
 cp .env.example .env
 # Edit .env and set FIGMA_FILE_KEY and FIGMA_ACCESS_TOKEN
-npm run figma:fetch
+npm run tokens:sync
 ```
 
 The command saves the unmodified API response to
@@ -100,7 +100,7 @@ precedence over values in `.env`.
 Normalize the saved response into one DTCG color document per collection mode:
 
 ```bash
-npm run figma:normalize
+npm run tokens:normalise
 ```
 
 Generated documents are written to `tokens/colors/`, for example

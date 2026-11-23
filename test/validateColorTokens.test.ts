@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { validateDtcgColorDocuments } from "../src/validateDtcgColors";
+import { validateColorTokens } from "../src/validateColorTokens";
 
 function color(value: string | Record<string, unknown>) {
   return { $type: "color", $value: value };
@@ -55,9 +55,9 @@ function validFiles(): { fileName: string; document: unknown }[] {
   ];
 }
 
-describe("validateDtcgColorDocuments", () => {
+describe("validateColorTokens", () => {
   it("validates tokens and resolves references across every mode combination", () => {
-    expect(validateDtcgColorDocuments(validFiles())).toEqual({
+    expect(validateColorTokens(validFiles())).toEqual({
       fileCount: 5,
       tokenCount: 5,
       modeCombinationCount: 4,
@@ -67,22 +67,18 @@ describe("validateDtcgColorDocuments", () => {
   it("rejects unresolved references, cycles, and cross-collection name collisions", () => {
     const unresolved = validFiles();
     unresolved[1]!.document = { "color-brand": color("{color-missing}") };
-    expect(() => validateDtcgColorDocuments(unresolved)).toThrow(
+    expect(() => validateColorTokens(unresolved)).toThrow(
       /reference "color-missing" does not resolve/,
     );
 
     const cyclic = validFiles();
     cyclic[1]!.document = { "color-brand": color("{color-action}") };
     cyclic[3]!.document = { "color-action": color("{color-brand}") };
-    expect(() => validateDtcgColorDocuments(cyclic)).toThrow(
-      /Alias cycle detected/,
-    );
+    expect(() => validateColorTokens(cyclic)).toThrow(/Alias cycle detected/);
 
     const collision = validFiles();
     collision[1]!.document = { "color-blue": color("{color-blue}") };
-    expect(() => validateDtcgColorDocuments(collision)).toThrow(
-      /token name collides/,
-    );
+    expect(() => validateColorTokens(collision)).toThrow(/token name collides/);
   });
 
   it("rejects invalid mode coverage, color values, extensions, and prefixed names", () => {
@@ -104,7 +100,7 @@ describe("validateDtcgColorDocuments", () => {
       },
     };
     invalid.splice(2, 1);
-    expect(() => validateDtcgColorDocuments(invalid)).toThrow(
+    expect(() => validateColorTokens(invalid)).toThrow(
       /token name is not a normalized DTCG name|token names differ|Expected at least one Theme mode/,
     );
 
@@ -125,7 +121,7 @@ describe("validateDtcgColorDocuments", () => {
         },
       },
     };
-    expect(() => validateDtcgColorDocuments(invalidValues)).toThrow(
+    expect(() => validateColorTokens(invalidValues)).toThrow(
       /sRGB components|alpha must|hex must|opacityPercent/,
     );
   });

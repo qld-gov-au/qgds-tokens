@@ -44,7 +44,7 @@ function getSafeErrorMessage(
  *
  * @throws {Error} If the required environment variables are missing or fetching/writing fails.
  */
-async function syncFigmaVariables(): Promise<void> {
+async function tokensSync(): Promise<void> {
   let stage = "configuration";
   let accessToken: string | undefined;
   await resetPipelineLog();
@@ -166,7 +166,7 @@ async function syncFigmaVariables(): Promise<void> {
   }
 }
 
-syncFigmaVariables().catch((error: unknown) => {
+tokensSync().catch((error: unknown) => {
   console.error("Figma variable sync failed:", error);
   process.exitCode = 1;
 });

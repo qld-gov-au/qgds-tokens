@@ -6,7 +6,7 @@ import {
   readLastPipelineLogEntry,
   writePipelineLog,
 } from "../src/pipelineLogger";
-import { validateDtcgColorDocuments } from "../src/validateDtcgColors";
+import { validateColorTokens } from "../src/validateColorTokens";
 
 const tokenDirectory = path.resolve(process.cwd(), TOKENS_BUILD_DIR, "colors");
 
@@ -15,7 +15,7 @@ const tokenDirectory = path.resolve(process.cwd(), TOKENS_BUILD_DIR, "colors");
  *
  * @throws {Error} If files cannot be read or validation fails.
  */
-async function validateSavedDtcgTokens(): Promise<void> {
+async function tokensValidate(): Promise<void> {
   let runId: string = randomUUID();
   let stage = "token-validation";
 
@@ -32,7 +32,7 @@ async function validateSavedDtcgTokens(): Promise<void> {
       runId,
       stage,
       level: "info",
-      message: "DTCG token validation started.",
+      message: "Token validation started.",
       details: { inputPath: path.relative(process.cwd(), tokenDirectory) },
     });
 
@@ -53,14 +53,14 @@ async function validateSavedDtcgTokens(): Promise<void> {
         return { fileName, document };
       }),
     );
-    const result = validateDtcgColorDocuments(files);
+    const result = validateColorTokens(files);
 
     stage = "complete";
     await writePipelineLog({
       runId,
       stage,
       level: "info",
-      message: "DTCG token validation completed.",
+      message: "Token validation completed.",
       details: {
         inputPath: path.relative(process.cwd(), tokenDirectory),
         ...result,
@@ -76,7 +76,7 @@ async function validateSavedDtcgTokens(): Promise<void> {
         runId,
         stage,
         level: "error",
-        message: "DTCG token validation failed.",
+        message: "Token validation failed.",
         details: {
           errorType: error instanceof Error ? error.name : "UnknownError",
           errorMessage: error instanceof Error ? error.message : String(error),
@@ -92,7 +92,7 @@ async function validateSavedDtcgTokens(): Promise<void> {
   }
 }
 
-validateSavedDtcgTokens().catch((error: unknown) => {
-  console.error("DTCG token validation failed:", error);
+tokensValidate().catch((error: unknown) => {
+  console.error("Token validation failed:", error);
   process.exitCode = 1;
 });

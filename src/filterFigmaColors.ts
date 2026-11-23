@@ -1,9 +1,9 @@
 import type {
   GetLocalVariablesResponse,
   LocalVariableCollection,
-  VariableAlias,
 } from "@figma/rest-api-spec";
 import { COLOR_COLLECTIONS } from "./constants";
+import { isComposedColor, isRecord, isVariableAlias } from "./utils";
 
 export type FigmaColorFilterIssue = {
   code:
@@ -69,23 +69,6 @@ function getColorCollections(
 }
 
 /**
- * Checks whether a value is a Figma variable alias.
- *
- * @param value - Figma variable value to inspect.
- * @returns Whether the value is a variable alias.
- */
-function isVariableAlias(value: unknown): value is VariableAlias {
-  return (
-    typeof value === "object" &&
-    value !== null &&
-    "type" in value &&
-    value.type === "VARIABLE_ALIAS" &&
-    "id" in value &&
-    typeof value.id === "string"
-  );
-}
-
-/**
  * Gets alias targets from a direct or composed Figma variable value.
  *
  * @param value - Figma variable value to inspect.
@@ -96,16 +79,16 @@ function getAliasTargets(value: unknown): { part: string; id: string }[] {
     return [{ part: "value", id: value.id }];
   }
 
-  if (typeof value !== "object" || value === null || !("color" in value)) {
+  if (!isRecord(value) || !("color" in value)) {
     return [];
   }
 
   const aliases: { part: string; id: string }[] = [];
-  if (isVariableAlias(value.color)) {
-    aliases.push({ part: "color", id: value.color.id });
+  if (isVariableAlias(value["color"])) {
+    aliases.push({ part: "color", id: value["color"].id });
   }
-  if ("opacity" in value && isVariableAlias(value.opacity)) {
-    aliases.push({ part: "opacity", id: value.opacity.id });
+  if ("opacity" in value && isVariableAlias(value["opacity"])) {
+    aliases.push({ part: "opacity", id: value["opacity"].id });
   }
   return aliases;
 }
@@ -174,12 +157,7 @@ export function analyzeFigmaColorVariables(
     const modes = modesByCollection.get(variable.variableCollectionId);
     for (const [modeId, value] of Object.entries(variable.valuesByMode)) {
       const modeName = modes?.get(modeId) ?? modeId;
-      if (
-        typeof value === "object" &&
-        value !== null &&
-        "color" in value &&
-        "opacity" in value
-      ) {
+      if (isComposedColor(value)) {
         composedColorValues += 1;
       }
 

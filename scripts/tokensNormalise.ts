@@ -8,7 +8,7 @@ import {
 } from "../src/constants";
 import { analyzeFigmaColorVariables } from "../src/filterFigmaColors";
 import { isFigmaLocalVariablesResponse } from "../src/fetchFigmaVariables";
-import { normalizeFigmaColors } from "../src/normalizeFigmaColors";
+import { normaliseFigmaColors } from "../src/normaliseFigmaColors";
 import {
   readLastPipelineLogEntry,
   writePipelineLog,
@@ -31,7 +31,7 @@ const logPath = path.resolve(
  *
  * @throws {Error} If the source is missing/invalid, normalization fails, or output cannot be written.
  */
-async function normalizeSavedFigmaColors(): Promise<void> {
+async function tokensNormalise(): Promise<void> {
   let runId: string = randomUUID();
   let stage = "color-normalization";
   let analysisAlreadyLogged = false;
@@ -74,7 +74,7 @@ async function normalizeSavedFigmaColors(): Promise<void> {
       }
     }
 
-    const files = normalizeFigmaColors(rawResponse);
+    const files = normaliseFigmaColors(rawResponse);
     const tokenCount = files.reduce(
       (total, file) => total + Object.keys(file.tokens).length,
       0,
@@ -131,7 +131,7 @@ async function normalizeSavedFigmaColors(): Promise<void> {
   }
 }
 
-normalizeSavedFigmaColors().catch((error: unknown) => {
+tokensNormalise().catch((error: unknown) => {
   console.error("Figma color normalization failed:", error);
   process.exitCode = 1;
 });

@@ -1,3 +1,5 @@
+import { isRecord } from "./utils";
+
 type ColorCollection = "base" | "theme" | "palette";
 
 type DtcgColorFile = {
@@ -11,7 +13,7 @@ type ParsedColorFile = DtcgColorFile & {
   tokens: Record<string, unknown>;
 };
 
-export type DtcgColorValidationResult = {
+export type ColorTokenValidationResult = {
   fileCount: number;
   tokenCount: number;
   modeCombinationCount: number;
@@ -22,16 +24,6 @@ const COLOR_FILE_NAME =
 const TOKEN_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const COLOR_REFERENCE = /^\{([^{}]+)\}$/;
 const QGDS_EXTENSION = "com.qld.gov.au.qgds-tokens";
-
-/**
- * Checks whether a value is a non-null, non-array object.
- *
- * @param value - Value to inspect.
- * @returns Whether the value is a record.
- */
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
 
 /**
  * Validates a DTCG color value or a reference to another token.
@@ -302,15 +294,15 @@ function validateModeCombination(
 }
 
 /**
- * Validates normalized DTCG color documents and every collection-mode combination.
+ * Validates normalized token documents and every collection-mode combination.
  *
  * @param files - Parsed JSON documents and their filenames.
  * @returns Counts for the validated files, tokens, and mode combinations.
  * @throws {Error} If any document, token, mode, reference, or name is invalid.
  */
-export function validateDtcgColorDocuments(
+export function validateColorTokens(
   files: DtcgColorFile[],
-): DtcgColorValidationResult {
+): ColorTokenValidationResult {
   const errors: string[] = [];
   const parsedFiles = files
     .map((file) => parseColorFile(file, errors))
@@ -366,7 +358,7 @@ export function validateDtcgColorDocuments(
   }
 
   if (errors.length > 0) {
-    throw new Error(`DTCG color validation failed:\n- ${errors.join("\n- ")}`);
+    throw new Error(`Token validation failed:\n- ${errors.join("\n- ")}`);
   }
 
   return {

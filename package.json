@@ -7,10 +7,9 @@
   "scripts": {
     "prepare": "npm run build",
     "build": "ts-node src/main.ts",
-    "figma": "ts-node src/processFigmaExports.ts",
-    "figma:fetch": "ts-node scripts/syncFigmaVariables.ts",
-    "figma:normalize": "ts-node scripts/normalizeFigmaColors.ts",
-    "tokens:validate": "ts-node scripts/validateDtcgTokens.ts",
+    "tokens:sync": "ts-node scripts/tokensSync.ts",
+    "tokens:normalise": "ts-node scripts/tokensNormalise.ts",
+    "tokens:validate": "ts-node scripts/tokensValidate.ts",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "clean": "rimraf dist",

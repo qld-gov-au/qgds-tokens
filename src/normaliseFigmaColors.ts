@@ -2,20 +2,19 @@ import type {
   GetLocalVariablesResponse,
   LocalVariable,
   LocalVariableCollection,
-  RGB,
-  RGBA,
-  VariableAlias,
-  VariableComposedColor,
 } from "@figma/rest-api-spec";
 import { COLOR_COLLECTIONS } from "./constants";
 import { filterFigmaColorVariables } from "./filterFigmaColors";
-
-export type DtcgColorValue = {
-  colorSpace: "srgb";
-  components: [number, number, number];
-  alpha: number;
-  hex: string;
-};
+import {
+  isComposedColor,
+  isFigmaColor,
+  isVariableAlias,
+  toDtcgColor,
+  toModeSlug,
+  toTokenName,
+} from "./utils";
+import type { DtcgColorValue } from "./types";
+export type { DtcgColorValue } from "./types";
 
 export type DtcgColorToken = {
   $type: "color";
@@ -51,143 +50,6 @@ type CollectionEntry = {
 };
 type ModeNames = Record<ColorCollectionName, string>;
 type VariableResolver = (variableId: string) => ResolvedValue;
-
-/**
- * Checks whether a value is a non-null object.
- *
- * @param value - Value to inspect.
- * @returns Whether the value is a non-null object.
- */
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-/**
- * Checks whether a value is a Figma variable alias.
- *
- * @param value - Value to inspect.
- * @returns Whether the value is a variable alias.
- */
-function isVariableAlias(value: unknown): value is VariableAlias {
-  return (
-    isRecord(value) &&
-    value["type"] === "VARIABLE_ALIAS" &&
-    typeof value["id"] === "string"
-  );
-}
-
-/**
- * Checks whether a value is a literal Figma RGB or RGBA color.
- *
- * @param value - Value to inspect.
- * @returns Whether the value contains numeric red, green, and blue channels.
- */
-function isFigmaColor(value: unknown): value is RGB | RGBA {
-  return (
-    isRecord(value) &&
-    typeof value["r"] === "number" &&
-    typeof value["g"] === "number" &&
-    typeof value["b"] === "number"
-  );
-}
-
-/**
- * Checks whether a value is a composed Figma color.
- *
- * @param value - Value to inspect.
- * @returns Whether the value contains color and opacity components.
- */
-function isComposedColor(value: unknown): value is VariableComposedColor {
-  return isRecord(value) && "color" in value && "opacity" in value;
-}
-
-/**
- * Converts a Figma path into the required lowercase, hyphen-separated token name.
- *
- * @param variableName - Slash-separated Figma variable name.
- * @returns The normalized DTCG token name.
- * @throws {Error} If the variable name has an empty or unusable path segment.
- */
-function toTokenName(variableName: string): string {
-  const segments = variableName.split("/").map((segment) =>
-    segment
-      .trim()
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-|-$/g, ""),
-  );
-
-  if (segments.some((segment) => !segment)) {
-    throw new Error(
-      `Cannot convert Figma variable name "${variableName}" to a token name.`,
-    );
-  }
-
-  return segments.join("-");
-}
-
-/**
- * Converts a mode name into a lowercase filename segment.
- *
- * @param modeName - Figma mode name.
- * @returns A hyphen-separated filename segment.
- * @throws {Error} If the mode name has no usable characters.
- */
-function toModeSlug(modeName: string): string {
-  const slug = modeName
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
-
-  if (!slug) {
-    throw new Error(
-      `Cannot convert Figma mode name "${modeName}" to a filename.`,
-    );
-  }
-  return slug;
-}
-
-/**
- * Converts a literal Figma RGB/RGBA value into a DTCG sRGB color value.
- *
- * @param color - Literal Figma color.
- * @returns A DTCG color value with a six-digit hex fallback.
- * @throws {Error} If a color component or alpha is outside the valid sRGB range.
- */
-function toDtcgColor(color: RGB | RGBA): DtcgColorValue {
-  const components: [number, number, number] = [color.r, color.g, color.b];
-  const alpha = "a" in color ? color.a : 1;
-
-  if (
-    components.some(
-      (component) =>
-        !Number.isFinite(component) || component < 0 || component > 1,
-    ) ||
-    !Number.isFinite(alpha) ||
-    alpha < 0 ||
-    alpha > 1
-  ) {
-    throw new Error(
-      "Figma color components and opacity must be between 0 and 1.",
-    );
-  }
-
-  const hex = `#${components
-    .map((component) =>
-      Math.round(component * 255)
-        .toString(16)
-        .padStart(2, "0"),
-    )
-    .join("")}`;
-
-  return {
-    colorSpace: "srgb",
-    components,
-    alpha,
-    hex,
-  };
-}
 
 /**
  * Creates a value resolver for one active Base, Theme, and Palette mode combination.
@@ -541,7 +403,7 @@ function getCollectionEntry(
  * @returns One normalized DTCG document per collection mode.
  * @throws {Error} If names collide, mode values are missing, or aliases cannot be resolved.
  */
-export function normalizeFigmaColors(
+export function normaliseFigmaColors(
   response: GetLocalVariablesResponse,
 ): NormalizedColorFile[] {
   const filteredResponse = filterFigmaColorVariables(response);

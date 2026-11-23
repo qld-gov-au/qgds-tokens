@@ -1,6 +1,7 @@
 import { appendFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { PIPELINE_LOGS_DIR } from "./constants";
+import { isRecord } from "./utils";
 
 export type PipelineLogLevel = "info" | "warn" | "error";
 
@@ -15,16 +16,6 @@ export type PipelineLogEvent = {
 export type PipelineLogEntry = PipelineLogEvent & {
   timestamp: string;
 };
-
-/**
- * Checks whether a value is a non-null, non-array object.
- *
- * @param value - Value to inspect.
- * @returns Whether the value is a record.
- */
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
 
 /**
  * Starts a fresh pipeline log for a new fetch run.
