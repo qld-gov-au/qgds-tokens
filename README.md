@@ -111,6 +111,13 @@ percentage in a QGDS DTCG extension for the later Style Dictionary build to
 apply after resolving the color reference. The command validates all mode
 combinations before writing output.
 
+Validate the generated DTCG token files in `tokens/colors/`, including values,
+names, aliases, cycles, and every Theme/Palette mode combination:
+
+```bash
+npm run tokens:validate
+```
+
 A fetch starts a fresh structured JSON Lines log at
 `logs/figma-pipeline.jsonl`; normalization appends to it, keeping both stages
 together. The log records pipeline stages, counts, and warnings such as

@@ -10,6 +10,7 @@
     "figma": "ts-node src/processFigmaExports.ts",
     "figma:fetch": "ts-node scripts/syncFigmaVariables.ts",
     "figma:normalize": "ts-node scripts/normalizeFigmaColors.ts",
+    "tokens:validate": "ts-node scripts/validateDtcgTokens.ts",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "clean": "rimraf dist",
