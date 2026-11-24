@@ -19,13 +19,12 @@ const inputPath = path.resolve(
   FIGMA_EXPORTS_DIR,
   "figma-variables.local.json",
 );
-const outputDirectory = path.resolve(process.cwd(), TOKENS_BUILD_DIR, "colors");
+const outputDirectory = path.resolve(process.cwd(), TOKENS_BUILD_DIR, "color");
 const logPath = path.resolve(
   process.cwd(),
   PIPELINE_LOGS_DIR,
   "figma-pipeline.jsonl",
 );
-
 /**
  * Normalizes the saved Figma response and writes DTCG color documents.
  *

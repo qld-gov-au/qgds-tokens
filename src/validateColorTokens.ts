@@ -10,6 +10,7 @@ type DtcgColorFile = {
 type ParsedColorFile = DtcgColorFile & {
   collection: ColorCollection;
   mode?: string;
+  extension?: string;
   tokens: Record<string, unknown>;
 };
 
@@ -20,7 +21,7 @@ export type ColorTokenValidationResult = {
 };
 
 const COLOR_FILE_NAME =
-  /^(base|theme|palette)(?:-([a-z0-9]+(?:-[a-z0-9]+)*))?\.tokens\.json$/;
+  /^(base|theme|palette)(?:\.([a-z0-9]+(?:-[a-z0-9]+)*))?(?:\.([a-z0-9]+(?:-[a-z0-9]+)*))?\.tokens\.json$/;
 const TOKEN_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const COLOR_REFERENCE = /^\{([^{}]+)\}$/;
 const QGDS_EXTENSION = "com.qld.gov.au.qgds-tokens";
@@ -161,8 +162,18 @@ function parseColorFile(
   }
 
   const collection = match[1] as ColorCollection;
-  const mode = match[2];
-  if ((collection === "base" && mode) || (collection !== "base" && !mode)) {
+  const secondSegment = match[2];
+  const thirdSegment = match[3];
+  const mode =
+    collection === "theme" && thirdSegment ? thirdSegment : secondSegment;
+  const extension =
+    collection === "theme" && thirdSegment ? secondSegment : undefined;
+  if (
+    (collection === "base" && (secondSegment || thirdSegment)) ||
+    (collection !== "base" && !mode) ||
+    (collection === "theme" && thirdSegment && !secondSegment) ||
+    (collection === "palette" && thirdSegment)
+  ) {
     errors.push(`${file.fileName}: collection filename has an invalid mode.`);
   }
   if (!isRecord(file.document)) {
@@ -208,7 +219,7 @@ function parseColorFile(
       `${file.fileName}: color document must contain at least one token.`,
     );
   }
-  return { ...file, collection, mode, tokens };
+  return { ...file, collection, mode, extension, tokens };
 }
 
 /**
@@ -309,6 +320,15 @@ export function validateColorTokens(
     .filter((file): file is ParsedColorFile => file !== undefined);
   const baseFiles = parsedFiles.filter((file) => file.collection === "base");
   const themeFiles = parsedFiles.filter((file) => file.collection === "theme");
+  const rootThemeFiles = themeFiles.filter((file) => !file.extension);
+  const extensionGroups = new Map<string, ParsedColorFile[]>();
+  for (const file of themeFiles) {
+    if (file.extension) {
+      const group = extensionGroups.get(file.extension) ?? [];
+      group.push(file);
+      extensionGroups.set(file.extension, group);
+    }
+  }
   const paletteFiles = parsedFiles.filter(
     (file) => file.collection === "palette",
   );
@@ -318,19 +338,22 @@ export function validateColorTokens(
       `Expected exactly one Base document, found ${baseFiles.length}.`,
     );
   }
-  if (themeFiles.length === 0) {
+  if (rootThemeFiles.length === 0) {
     errors.push("Expected at least one Theme mode document.");
   }
   if (paletteFiles.length === 0) {
     errors.push("Expected at least one Palette mode document.");
   }
 
-  for (const group of [themeFiles, paletteFiles]) {
+  const validateModeFiles = (
+    group: ParsedColorFile[],
+    groupName: string,
+  ): void => {
     const modes = new Set<string>();
     for (const file of group) {
       if (file.mode && modes.has(file.mode)) {
         errors.push(
-          `${file.fileName}: duplicate ${file.collection} mode "${file.mode}".`,
+          `${file.fileName}: duplicate ${groupName} mode "${file.mode}".`,
         );
       }
       if (file.mode) {
@@ -342,10 +365,15 @@ export function validateColorTokens(
       const names = Object.keys(file.tokens).sort();
       if (JSON.stringify(names) !== JSON.stringify(expectedNames)) {
         errors.push(
-          `${file.fileName}: ${file.collection} token names differ from the other modes.`,
+          `${file.fileName}: ${groupName} token names differ from the other modes.`,
         );
       }
     }
+  };
+  validateModeFiles(rootThemeFiles, "Theme");
+  validateModeFiles(paletteFiles, "Palette");
+  for (const [extension, filesForExtension] of extensionGroups) {
+    validateModeFiles(filesForExtension, `Theme extension "${extension}"`);
   }
 
   const base = baseFiles[0];

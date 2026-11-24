@@ -19,15 +19,15 @@ function validFiles(): { fileName: string; document: unknown }[] {
       },
     },
     {
-      fileName: "theme-light.tokens.json",
+      fileName: "theme.light.tokens.json",
       document: { "color-brand": color("{color-blue}") },
     },
     {
-      fileName: "theme-dark.tokens.json",
+      fileName: "theme.dark.tokens.json",
       document: { "color-brand": color("{color-blue}") },
     },
     {
-      fileName: "palette-default.tokens.json",
+      fileName: "palette.default.tokens.json",
       document: {
         "color-action": {
           ...color("{color-brand}"),
@@ -40,7 +40,7 @@ function validFiles(): { fileName: string; document: unknown }[] {
       },
     },
     {
-      fileName: "palette-soft.tokens.json",
+      fileName: "palette.soft.tokens.json",
       document: {
         "color-action": {
           ...color("{color-brand}"),
@@ -61,6 +61,26 @@ describe("validateColorTokens", () => {
       fileCount: 5,
       tokenCount: 5,
       modeCombinationCount: 4,
+    });
+  });
+
+  it("validates extended Theme files as separate Theme variants", () => {
+    const files = validFiles();
+    files.push(
+      {
+        fileName: "theme.brand-theme.light.tokens.json",
+        document: { "color-brand": color("{color-blue}") },
+      },
+      {
+        fileName: "theme.brand-theme.dark.tokens.json",
+        document: { "color-brand": color("{color-blue}") },
+      },
+    );
+
+    expect(validateColorTokens(files)).toEqual({
+      fileCount: 7,
+      tokenCount: 7,
+      modeCombinationCount: 8,
     });
   });
 

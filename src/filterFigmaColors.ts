@@ -35,10 +35,10 @@ function hasUnderscorePrefixedSegment(name: string): boolean {
 }
 
 /**
- * Selects the unique local collection for each supported collection name.
+ * Selects the unique local Base, Theme, and Palette collections and their local direct Theme extensions.
  *
  * @param response - Successful local variables response from Figma.
- * @returns The selected local collections keyed by collection ID.
+ * @returns Root color collections and local direct Theme extensions keyed by ID.
  * @throws {Error} If a required collection is missing or has an ambiguous name.
  */
 function getColorCollections(
@@ -63,6 +63,27 @@ function getColorCollections(
 
     const [collectionId, collection] = match;
     collections[collectionId] = collection;
+  }
+
+  const themeEntry = Object.entries(collections).find(
+    ([, collection]) => collection.name === "Theme",
+  );
+  if (!themeEntry) {
+    throw new Error('Missing matched Figma collection "Theme".');
+  }
+  const [themeId] = themeEntry;
+
+  for (const [id, collection] of Object.entries(
+    response.meta.variableCollections,
+  )) {
+    if (
+      !collection.remote &&
+      collection.isExtension &&
+      collection.parentVariableCollectionId === themeId &&
+      !hasUnderscorePrefixedSegment(collection.name)
+    ) {
+      collections[id] = collection;
+    }
   }
 
   return collections;
@@ -199,10 +220,10 @@ export function analyzeFigmaColorVariables(
 }
 
 /**
- * Selects local color variables from the Base, Theme, and Palette collections.
+ * Selects local color variables from the Base, Theme, Palette, and direct Theme extensions.
  *
  * @param response - Successful local variables response from Figma.
- * @returns A new response containing only selected collections and visible color variables.
+ * @returns A new response containing the root collections, direct Theme extensions, and visible color variables.
  * @throws {Error} If a required collection is missing or has an ambiguous name.
  */
 export function filterFigmaColorVariables(

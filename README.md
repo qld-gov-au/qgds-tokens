@@ -103,15 +103,17 @@ Normalize the saved response into one DTCG color document per collection mode:
 npm run tokens:normalise
 ```
 
-Generated documents are written to `tokens/colors/`, for example
-`base.tokens.json`, `theme-light.tokens.json`, and `palette-default.tokens.json`.
+Generated documents are written to `tokens/color/`, for example
+`base.tokens.json`, `theme.light.tokens.json`, and `palette.default.tokens.json`.
+Local collections extending `Theme` are included as alternate Theme documents, for example
+`theme.qld-gov-legacy.light.tokens.json`.
 Direct color aliases remain references.
 Composed colors retain their color reference and store Figma's opacity
 percentage in a QGDS DTCG extension for the later Style Dictionary build to
 apply after resolving the color reference. The command validates all mode
 combinations before writing output.
 
-Validate the generated DTCG token files in `tokens/colors/`, including values,
+Validate the generated DTCG token files in `tokens/color/`, including values,
 names, aliases, cycles, and every Theme/Palette mode combination:
 
 ```bash
@@ -119,11 +121,9 @@ npm run tokens:validate
 ```
 
 A fetch starts a fresh structured JSON Lines log at
-`logs/figma-pipeline.jsonl`; normalization appends to it, keeping both stages
-together. The log records pipeline stages, counts, and warnings such as
+`logs/figma-pipeline.jsonl`. The log records pipeline stages, counts, and warnings such as
 deleted-but-referenced variables and unresolved aliases. Composed color values
-are counted as informational data, not warnings. The log does not record access
-tokens or token values, and the `logs/` directory is ignored by Git.
+are counted as informational data, not warnings.
 
 <a id="continuous-integration"></a>
 

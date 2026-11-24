@@ -76,6 +76,21 @@ function createResponse(): GetLocalVariablesResponse {
   const base = createCollection("base", "Base", ["default"]);
   const theme = createCollection("theme", "Theme", ["light", "dark"]);
   const palette = createCollection("palette", "Palette", ["default", "soft"]);
+  const brandTheme = createCollection("brand-theme", "Brand Theme", [
+    "light",
+    "dark",
+  ]);
+  brandTheme.isExtension = true;
+  brandTheme.parentVariableCollectionId = "theme";
+  brandTheme.modes = brandTheme.modes.map((mode, index) => ({
+    ...mode,
+    parentModeId: index === 0 ? "theme-light" : "theme-dark",
+  }));
+  brandTheme.variableOverrides = {
+    "theme-brand": {
+      "brand-theme-light": { type: "VARIABLE_ALIAS", id: "base-green" },
+    },
+  };
 
   return {
     status: 200,
@@ -85,6 +100,7 @@ function createResponse(): GetLocalVariablesResponse {
         base,
         theme,
         palette,
+        brandTheme,
       },
       variables: {
         baseBlue: createVariable("base-blue", "Color/Blue", "base", "COLOR", {
@@ -170,14 +186,19 @@ describe("normalizeFigmaColors", () => {
       (file) => file.collection === "Palette" && file.mode === "soft",
     );
 
-    expect(files).toHaveLength(5);
+    expect(files).toHaveLength(7);
     expect(base?.fileName).toBe("base.tokens.json");
-    expect(themeLight?.fileName).toBe("theme-light.tokens.json");
-    expect(themeDark?.fileName).toBe("theme-dark.tokens.json");
-    expect(paletteDefault?.fileName).toBe("palette-default.tokens.json");
-    expect(paletteSoft?.fileName).toBe("palette-soft.tokens.json");
+    expect(themeLight?.fileName).toBe("theme.light.tokens.json");
+    expect(themeDark?.fileName).toBe("theme.dark.tokens.json");
+    expect(paletteDefault?.fileName).toBe("palette.default.tokens.json");
+    expect(paletteSoft?.fileName).toBe("palette.soft.tokens.json");
     expect(themeLight?.tokens["color-brand"]?.$value).toBe("{color-blue}");
     expect(themeDark?.tokens["color-brand"]?.$value).toBe("{color-green}");
+    const extendedLight = files.find(
+      (file) => file.collection === "Brand Theme" && file.mode === "light",
+    );
+    expect(extendedLight?.fileName).toBe("theme.brand-theme.light.tokens.json");
+    expect(extendedLight?.tokens["color-brand"]?.$value).toBe("{color-green}");
     expect(paletteDefault?.tokens["color-overlay"]?.$value).toBe(
       "{color-brand}",
     );

@@ -8,7 +8,7 @@ import {
 } from "../src/pipelineLogger";
 import { validateColorTokens } from "../src/validateColorTokens";
 
-const tokenDirectory = path.resolve(process.cwd(), TOKENS_BUILD_DIR, "colors");
+const tokenDirectory = path.resolve(process.cwd(), TOKENS_BUILD_DIR, "color");
 
 /**
  * Validates the generated DTCG token files without modifying them.
