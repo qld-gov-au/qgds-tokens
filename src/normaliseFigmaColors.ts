@@ -3,7 +3,10 @@ import type {
   LocalVariable,
   LocalVariableCollection,
 } from "@figma/rest-api-spec";
-import { COLOR_COLLECTIONS } from "./constants";
+import {
+  COLOR_COLLECTIONS,
+  QGDS_FIGMA_COMPOSED_COLOR_EXTENSION,
+} from "./constants";
 import { filterFigmaColorVariables } from "./filterFigmaColors";
 import {
   isComposedColor,
@@ -36,11 +39,8 @@ export type NormalizedColorFile = {
   tokens: DtcgColorDocument;
 };
 
-export const QGDS_FIGMA_COMPOSED_COLOR_EXTENSION = "com.qld.gov.au.qgds-tokens";
-
 type ResolvedValue =
-  | { type: "COLOR"; value: DtcgColorValue }
-  | { type: "FLOAT"; value: number };
+  { type: "COLOR"; value: DtcgColorValue } | { type: "FLOAT"; value: number };
 
 type ColorCollectionName = (typeof COLOR_COLLECTIONS)[number];
 type CollectionEntry = {

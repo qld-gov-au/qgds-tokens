@@ -2,52 +2,57 @@ import { getParentFolderFromFilePath } from "./utils";
 import path from "path";
 import type { Transform } from "style-dictionary/types";
 import { isReference, isFigmaColorTokenValue } from "./utils";
+import { isRecord } from "./utils";
+import { QGDS_FIGMA_COMPOSED_COLOR_EXTENSION } from "./constants";
 
-const colorModes = ["light", "dark"];
-
-// Transform for color primitives token names
-
-// Transform for color palette token names
-export const ColorNameTransform: Transform = {
-  type: "name",
-  name: "ColorNameTransform",
-  transitive: false,
+export const ScssColorReference: Transform = {
+  type: "value",
+  name: "qgds/scss-color-reference",
+  transitive: true,
   filter: (token) =>
     token.$type === "color" &&
-    getParentFolderFromFilePath(token.filePath || "").toLowerCase() !==
-      "primitives",
+    typeof token.original["$value"] === "string" &&
+    isReference(token.original["$value"]),
   transform: (token) => {
-    const modeName = path
-      .basename(token.filePath)
-      .replace(/\.tokens.json$/i, "") // remove file extension
-      .replace(/\s*\([^)]*\)\s*/g, "") // remove anything in parentheses
-      .trim()
-      .toLowerCase();
-    const paletteName = getParentFolderFromFilePath(token.filePath)
-      .replace(/\s*\([^)]*\)\s*/g, "") // remove anything in parentheses
-      .trim()
-      .toLowerCase();
-
-    return `${modeName in colorModes ? modeName + "-" : ""}${paletteName === "color" || paletteName === "mode 1" ? "default" : paletteName}-${token.name}`;
-  },
-};
-
-export const ValueFigmaColorToHexOrRGBA: Transform = {
-  type: "value",
-  name: "ValueFigmaColorToHexOrRGBA",
-  filter: (token) => token.$type === "color",
-  transform: (token) => {
-    if (isReference(token.$value)) return token.$value
-    if (isFigmaColorTokenValue(token.$value)) {
-      const {colorSpace, components, alpha, hex} = token.$value;
-      if(alpha === 0) {
-        return "transparent";
-      }
-      else if (alpha < 1){ 
-        return `${colorSpace === "srgb" ? "rgba" : colorSpace}(${components.map(value => Math.round(value)).join(" ")} / ${Math.round(alpha * 100) / 100})`
-      } else {
-        return hex.toLowerCase();
-      }
+    const extensions = token["$extensions"];
+    const originalValue = token.original["$value"];
+    const reference = originalValue.slice(1, -1);
+    if (extensions !== undefined && !isRecord(extensions)) {
+      throw new Error(`Token "${token.name}" has invalid $extensions.`);
     }
-  }
+    const qgdsExtension = extensions?.[QGDS_FIGMA_COMPOSED_COLOR_EXTENSION];
+    if (qgdsExtension !== undefined && !isRecord(qgdsExtension)) {
+      throw new Error(`Token "${token.name}" has an invalid QGDS extension.`);
+    }
+    const composedColor = isRecord(qgdsExtension)
+      ? qgdsExtension["figmaComposedColor"]
+      : undefined;
+    if (composedColor === undefined) {
+      return `$${reference}`;
+    }
+    if (!isRecord(composedColor)) {
+      throw new Error(
+        `Token "${token.name}" has an invalid figmaComposedColor extension.`,
+      );
+    }
+
+    const opacityPercent = composedColor["opacityPercent"];
+    if (
+      typeof opacityPercent !== "number" ||
+      !Number.isFinite(opacityPercent) ||
+      opacityPercent < 0 ||
+      opacityPercent > 100
+    ) {
+      throw new Error(
+        `Token "${token.name}" has an invalid composed-color opacity percentage.`,
+      );
+    }
+    if (opacityPercent === 100) {
+      return `$${reference}`;
+    }
+    if (opacityPercent === 0) {
+      return "transparent";
+    }
+    return `color.scale($${reference}, $alpha: -${100 - opacityPercent}%)`;
+  },
 };

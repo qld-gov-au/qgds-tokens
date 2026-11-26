@@ -1,14 +1,14 @@
 import { randomUUID } from "node:crypto";
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
-import { TOKENS_BUILD_DIR } from "../src/constants";
+import { TOKENS_DIR } from "../src/constants";
 import {
   readLastPipelineLogEntry,
   writePipelineLog,
 } from "../src/pipelineLogger";
 import { validateColorTokens } from "../src/validateColorTokens";
 
-const tokenDirectory = path.resolve(process.cwd(), TOKENS_BUILD_DIR, "color");
+const tokenDirectory = path.resolve(process.cwd(), TOKENS_DIR, "color");
 
 /**
  * Validates the generated DTCG token files without modifying them.

@@ -1,11 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
-import {
-  FIGMA_EXPORTS_DIR,
-  PIPELINE_LOGS_DIR,
-  TOKENS_BUILD_DIR,
-} from "../src/constants";
+import { FIGMA_EXPORTS_DIR, LOGS_DIR, TOKENS_DIR } from "../src/constants";
 import { analyzeFigmaColorVariables } from "../src/filterFigmaColors";
 import { isFigmaLocalVariablesResponse } from "../src/fetchFigmaVariables";
 import { normaliseFigmaColors } from "../src/normaliseFigmaColors";
@@ -19,12 +15,8 @@ const inputPath = path.resolve(
   FIGMA_EXPORTS_DIR,
   "figma-variables.local.json",
 );
-const outputDirectory = path.resolve(process.cwd(), TOKENS_BUILD_DIR, "color");
-const logPath = path.resolve(
-  process.cwd(),
-  PIPELINE_LOGS_DIR,
-  "figma-pipeline.jsonl",
-);
+const outputDirectory = path.resolve(process.cwd(), TOKENS_DIR, "color");
+const logPath = path.resolve(process.cwd(), LOGS_DIR, "figma-pipeline.jsonl");
 /**
  * Normalizes the saved Figma response and writes DTCG color documents.
  *

@@ -1,3 +1,4 @@
+import { QGDS_FIGMA_COMPOSED_COLOR_EXTENSION } from "./constants";
 import { isRecord } from "./utils";
 
 type ColorCollection = "base" | "theme" | "palette";
@@ -24,7 +25,6 @@ const COLOR_FILE_NAME =
   /^(base|theme|palette)(?:\.([a-z0-9]+(?:-[a-z0-9]+)*))?(?:\.([a-z0-9]+(?:-[a-z0-9]+)*))?\.tokens\.json$/;
 const TOKEN_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const COLOR_REFERENCE = /^\{([^{}]+)\}$/;
-const QGDS_EXTENSION = "com.qld.gov.au.qgds-tokens";
 
 /**
  * Validates a DTCG color value or a reference to another token.
@@ -118,7 +118,7 @@ function validateExtensions(
     return;
   }
 
-  const qgdsExtension = extensions[QGDS_EXTENSION];
+  const qgdsExtension = extensions[QGDS_FIGMA_COMPOSED_COLOR_EXTENSION];
   if (qgdsExtension === undefined) {
     return;
   }

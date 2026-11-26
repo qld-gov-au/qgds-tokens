@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { FIGMA_EXPORTS_DIR, PIPELINE_LOGS_DIR } from "../src/constants";
+import { FIGMA_EXPORTS_DIR, LOGS_DIR } from "../src/constants";
 import {
   analyzeFigmaColorVariables,
   filterFigmaColorVariables,
@@ -17,11 +17,7 @@ const outputPath = path.resolve(
   FIGMA_EXPORTS_DIR,
   "figma-variables.local.json",
 );
-const logPath = path.resolve(
-  process.cwd(),
-  PIPELINE_LOGS_DIR,
-  "figma-pipeline.jsonl",
-);
+const logPath = path.resolve(process.cwd(), LOGS_DIR, "figma-pipeline.jsonl");
 
 /**
  * Returns an error message with the Figma access token removed.

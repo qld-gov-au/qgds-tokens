@@ -6,7 +6,7 @@
   "types": "dist/index.d.ts",
   "scripts": {
     "prepare": "npm run build",
-    "build": "ts-node src/main.ts",
+    "build": "ts-node scripts/build.ts",
     "tokens:sync": "ts-node scripts/tokensSync.ts",
     "tokens:normalise": "ts-node scripts/tokensNormalise.ts",
     "tokens:validate": "ts-node scripts/tokensValidate.ts",
@@ -25,6 +25,7 @@
     "jest": "^30.2.0",
     "prettier": "^3.10.1",
     "rimraf": "^6.1.4",
+    "sass": "^1.108.2",
     "style-dictionary": "^5.8.0",
     "ts-jest": "^29.4.6",
     "ts-node": "^10.9.2",

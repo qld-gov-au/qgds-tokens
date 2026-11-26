@@ -1,39 +1,124 @@
 import type { Config } from "style-dictionary";
 import { formats } from "style-dictionary/enums";
-import { DIST_BUILD_DIR } from "./constants";
+import { DIST_DIR, TOKENS_DIR } from "./constants";
+import type { LogConfig } from "style-dictionary/types";
+import {
+  FORMAT_SCSS_VARIABLES_WITH_USE,
+  scssVariablesWithUse,
+} from "./sd.formats";
 
-// getConfig to enable custom brand folder paths
-export function getStyleDictionaryColorsConfig(brand: string): Config {
+const DIST_DIR_SCSS_COLOR = `${DIST_DIR}/scss/color`;
+const TOKENS_DIR_COLOR = `${TOKENS_DIR}/color`;
+const logConfig: LogConfig = {
+  warnings: "warn", // 'warn' | 'error' | 'disabled'
+  verbosity: "verbose", // 'default' | 'silent' | 'verbose'
+  errors: {
+    brokenReferences: "throw", // 'throw' | 'console'
+  },
+};
+const sourcePathColorBase = `${TOKENS_DIR_COLOR}/base.tokens.json`;
+const sourcePathColorTheme = (themeMode: string, themeExtension?: string) =>
+  `${TOKENS_DIR_COLOR}/theme.${themeExtension ? `${themeExtension}.` : ""}${themeMode}.tokens.json`;
+const buildPathColorTheme = (themeMode: string, themeExtension?: string) =>
+  `${DIST_DIR_SCSS_COLOR}/${themeExtension ?? "default"}/${themeMode}/`;
+
+export const baseColorConfig: Config = {
+  source: [sourcePathColorBase],
+  platforms: {
+    scss: {
+      transformGroup: "custom/scss",
+      buildPath: DIST_DIR_SCSS_COLOR,
+      files: [
+        {
+          destination: "base.scss",
+          format: formats.scssVariables,
+        },
+      ],
+    },
+  },
+  log: logConfig,
+};
+
+/**
+ * @param {string} themeMode The name of the theme mode eg "light, dark, high-contrast".
+ * @param {string} [themeExtension] The name of the theme extended collection eg "qld-gov-legacy" (optional).
+ * @returns {Config} a Style Dictionary Config object which outputs color theme files.
+ */
+export function getThemeColorsConfig(
+  themeMode: string,
+  themeExtension?: string,
+): Config {
+  const themeSrc = sourcePathColorTheme(themeMode, themeExtension);
+
   return {
-    source: [`tokens/${brand}/**/*.tokens.json`],
-    log: {
-      warnings: "warn", // 'warn' | 'error' | 'disabled'
-      verbosity: "verbose", // 'default' | 'silent' | 'verbose'
-      errors: {
-        brokenReferences: "throw", // 'throw' | 'console'
+    source: [sourcePathColorBase, themeSrc],
+    hooks: {
+      formats: {
+        [FORMAT_SCSS_VARIABLES_WITH_USE]: scssVariablesWithUse(themeSrc, [
+          '@use "../../base" as *;',
+        ]),
       },
     },
     platforms: {
       scss: {
         transformGroup: "custom/scss",
-        buildPath: `${DIST_BUILD_DIR}/scss/${brand}/`,
+        buildPath: buildPathColorTheme(themeMode, themeExtension),
         files: [
           {
-            destination: `color.scss`,
-            format: formats.scssVariables,
-          },
-        ],
-      },
-      css: {
-        transformGroup: "custom/scss",
-        buildPath: `${DIST_BUILD_DIR}/css/${brand}/`,
-        files: [
-          {
-            destination: `color.css`,
-            format: formats.cssVariables,
+            destination: "theme.scss",
+            format: FORMAT_SCSS_VARIABLES_WITH_USE,
           },
         ],
       },
     },
+    log: logConfig,
+  };
+}
+
+/**
+ * @param {string} paletteMode The name of the palette mode eg "bold, deep, default, muted, soft".
+ * @param {string} themeMode The name of the theme mode eg "light, dark, high-contrast".
+ * @param {string} [themeExtension] The name of the theme extended collection (optional).
+ * @returns {Config} a Style Dictionary Config object which outputs one Palette mode.
+ */
+export function getPaletteColorsConfig(
+  paletteMode: string,
+  themeMode: string,
+  themeExtension?: string,
+): Config {
+  const paletteSrc = `${TOKENS_DIR_COLOR}/palette.${paletteMode}.tokens.json`;
+  const useStatements = [
+    '@use "../../base" as *;',
+    '@use "./theme" as *;',
+    '@use "sass:color";',
+  ];
+
+  return {
+    source: [
+      sourcePathColorBase,
+      sourcePathColorTheme(themeMode, themeExtension),
+      paletteSrc,
+    ],
+    hooks: {
+      formats: {
+        [FORMAT_SCSS_VARIABLES_WITH_USE]: scssVariablesWithUse(
+          paletteSrc,
+          useStatements,
+        ),
+      },
+    },
+    platforms: {
+      scss: {
+        transformGroup: "custom/scss",
+        buildPath: buildPathColorTheme(themeMode, themeExtension),
+        files: [
+          {
+            destination: `palette-${paletteMode}.scss`,
+            format: FORMAT_SCSS_VARIABLES_WITH_USE,
+          },
+        ],
+      },
+    },
+    log: logConfig,
   };
 }

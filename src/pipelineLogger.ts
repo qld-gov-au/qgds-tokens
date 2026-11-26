@@ -1,6 +1,6 @@
 import { appendFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { PIPELINE_LOGS_DIR } from "./constants";
+import { LOGS_DIR } from "./constants";
 import { isRecord } from "./utils";
 
 export type PipelineLogLevel = "info" | "warn" | "error";
@@ -23,7 +23,7 @@ export type PipelineLogEntry = PipelineLogEvent & {
  * @throws {Error} If the log directory or file cannot be written.
  */
 export async function resetPipelineLog(): Promise<void> {
-  const logDirectory = path.resolve(process.cwd(), PIPELINE_LOGS_DIR);
+  const logDirectory = path.resolve(process.cwd(), LOGS_DIR);
   const logPath = path.join(logDirectory, "figma-pipeline.jsonl");
 
   await mkdir(logDirectory, { recursive: true });
@@ -39,11 +39,7 @@ export async function resetPipelineLog(): Promise<void> {
 export async function readLastPipelineLogEntry(): Promise<
   PipelineLogEntry | undefined
 > {
-  const logPath = path.resolve(
-    process.cwd(),
-    PIPELINE_LOGS_DIR,
-    "figma-pipeline.jsonl",
-  );
+  const logPath = path.resolve(process.cwd(), LOGS_DIR, "figma-pipeline.jsonl");
   let contents: string;
 
   try {
@@ -82,7 +78,7 @@ export async function readLastPipelineLogEntry(): Promise<
  * @throws {Error} If the log directory or file cannot be written.
  */
 export async function writePipelineLog(event: PipelineLogEvent): Promise<void> {
-  const logDirectory = path.resolve(process.cwd(), PIPELINE_LOGS_DIR);
+  const logDirectory = path.resolve(process.cwd(), LOGS_DIR);
   const logPath = path.join(logDirectory, "figma-pipeline.jsonl");
   const entry = {
     timestamp: new Date().toISOString(),

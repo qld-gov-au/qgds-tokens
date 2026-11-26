@@ -120,6 +120,20 @@ names, aliases, cycles, and every Theme/Palette mode combination:
 npm run tokens:validate
 ```
 
+Build SCSS color outputs from the normalized files:
+
+```bash
+npm run build
+```
+
+The build discovers Base, Theme, and Palette files in `tokens/color/`. It writes
+Base once, one Theme module per theme mode and extension, and one Palette module
+per palette mode for each Theme combination under `dist/scss/color/`. Generated
+Theme and Palette modules use Sass `@use` statements to keep token aliases as
+variable references. The build also compiles every generated module in memory
+with Dart Sass to verify its imports and syntax. The Theme extension name
+`default` is reserved for the root Theme output folder.
+
 A fetch starts a fresh structured JSON Lines log at
 `logs/figma-pipeline.jsonl`. The log records pipeline stages, counts, and warnings such as
 deleted-but-referenced variables and unresolved aliases. Composed color values
