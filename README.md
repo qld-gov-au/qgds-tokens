@@ -120,7 +120,7 @@ names, aliases, cycles, and every Theme/Palette mode combination:
 npm run tokens:validate
 ```
 
-Build SCSS color outputs from the normalized files:
+Build SCSS and CSS color outputs from the normalized files:
 
 ```bash
 npm run build
@@ -130,9 +130,21 @@ The build discovers Base, Theme, and Palette files in `tokens/color/`. It writes
 Base once, one Theme module per theme mode and extension, and one Palette module
 per palette mode for each Theme combination under `dist/scss/color/`. Generated
 Theme and Palette modules use Sass `@use` statements to keep token aliases as
-variable references. The build also compiles every generated module in memory
-with Dart Sass to verify its imports and syntax. The Theme extension name
-`default` is reserved for the root Theme output folder.
+variable references.
+
+The CSS build writes one stylesheet per Theme variant: the root Theme to
+`dist/css/theme.css` and extensions to `dist/css/theme.<extension>.css`. Each
+stylesheet includes Theme and Palette variables, but not Base variables.
+Theme aliases to Base are resolved; Palette references to Theme remain CSS
+custom-property references. The light Theme is the root default, the dark Theme
+is used by `prefers-color-scheme: dark`, and explicit
+`data-qgds-theme="<mode>"` or `.qgds-theme-<mode>` selectors take precedence.
+The default Palette is scoped to `:root` and `.qgds-palette-default`; other
+Palettes use `.qgds-palette-<mode>`.
+
+The build also compiles every generated SCSS module in memory with Dart Sass to
+verify its imports and syntax. The Theme extension name `default` is reserved
+for the root Theme output folder.
 
 A fetch starts a fresh structured JSON Lines log at
 `logs/figma-pipeline.jsonl`. The log records pipeline stages, counts, and warnings such as

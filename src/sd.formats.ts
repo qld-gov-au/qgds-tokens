@@ -1,9 +1,16 @@
 import { propertyFormatNames } from "style-dictionary/enums";
 import { formattedVariables } from "style-dictionary/utils";
-import type { FormatFn } from "style-dictionary/types";
+import type {
+  Dictionary,
+  FormatFn,
+  TransformedToken,
+} from "style-dictionary/types";
 import path from "node:path";
+import { getFigmaComposedColorOpacity } from "./sd.transforms";
+import { isReference } from "./utils";
 
 export const FORMAT_SCSS_VARIABLES_WITH_USE = "qgds/scss-variables-with-use";
+export const FORMAT_CSS_COLOR_VARIABLES = "qgds/css-color-variables";
 
 /**
  * Creates a formatter that emits Sass variables from one source file with the specified `@use` statements.
@@ -11,7 +18,7 @@ export const FORMAT_SCSS_VARIABLES_WITH_USE = "qgds/scss-variables-with-use";
  * @param useStatements Sass `@use` statements to prepend to the output.
  * @returns A Style Dictionary format function.
  */
-export const scssVariablesWithUse =
+export const scssVariablesWithUseFormat =
   (sourcePath: string, useStatements: string[]): FormatFn =>
   ({ dictionary, options }) => {
     const fileDictionary = {
@@ -29,6 +36,91 @@ export const scssVariablesWithUse =
       sort: options.sort,
     });
     return `${[...useStatements, "", variables].join("\n")}\n`;
+  };
+
+/**
+ * Creates a formatter that emits CSS variables from one token source file.
+ * Base references are resolved, while references to other collections remain CSS variables.
+ * @param sourcePath The token source file whose tokens should be emitted.
+ * @param baseSourcePath The Base token source file, whose references should be resolved.
+ * @returns A Style Dictionary format function.
+ */
+export const cssColorVariablesFormat =
+  (sourcePath: string, baseSourcePath: string): FormatFn =>
+  ({ dictionary, options }) => {
+    const allTokens = dictionary.allTokens;
+    const sourceTokens = allTokens.filter((token) =>
+      isSourceToken(token.filePath, sourcePath),
+    );
+    const getReferenceTarget = (
+      token: TransformedToken,
+    ): TransformedToken | undefined => {
+      const originalValue = token.original["$value"];
+      if (!isReference(originalValue)) {
+        return undefined;
+      }
+
+      const referencePath = originalValue.slice(1, -1).trim();
+      const target = allTokens.find(
+        (candidate) => candidate.path.join(".") === referencePath,
+      );
+      if (!target) {
+        throw new Error(
+          `Token "${token.name}" references missing token "${referencePath}".`,
+        );
+      }
+      return target;
+    };
+
+    const cssTokens = sourceTokens.map((token) => {
+      const referenceTarget = getReferenceTarget(token);
+      const opacityPercent = getFigmaComposedColorOpacity(token);
+      if (
+        !referenceTarget ||
+        opacityPercent === undefined ||
+        opacityPercent === 100
+      ) {
+        return token;
+      }
+      if (opacityPercent === 0) {
+        return { ...token, value: "transparent", $value: "transparent" };
+      }
+
+      const colorReference = isSourceToken(
+        referenceTarget.filePath,
+        baseSourcePath,
+      )
+        ? token.value
+        : `var(--${referenceTarget.name})`;
+      if (typeof colorReference !== "string") {
+        throw new Error(
+          `Token "${token.name}" does not resolve to a CSS color value.`,
+        );
+      }
+      const value = `color-mix(in srgb, ${colorReference} ${opacityPercent}%, transparent)`;
+      return { ...token, value, $value: value };
+    });
+
+    const fileDictionary = { ...dictionary, allTokens: cssTokens };
+    const variables = formattedVariables({
+      format: propertyFormatNames.css,
+      dictionary: fileDictionary,
+      outputReferences: (token) => {
+        const referenceTarget = getReferenceTarget(token);
+        if (
+          !referenceTarget ||
+          isSourceToken(referenceTarget.filePath, baseSourcePath)
+        ) {
+          return false;
+        }
+        const opacityPercent = getFigmaComposedColorOpacity(token);
+        return opacityPercent === undefined || opacityPercent === 100;
+      },
+      formatting: options.formatting,
+      usesDtcg: true,
+      sort: options.sort,
+    });
+    return `${variables}\n`;
   };
 
 const isSourceToken = (tokenFilePath: string, sourcePath: string): boolean =>

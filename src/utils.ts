@@ -8,10 +8,6 @@ import type {
 import { REGEX_TOKEN_REFERENCE_VALUE } from "./constants";
 import type { DtcgColorValue, FigmaColorTokenValue } from "./types";
 
-export function getParentFolderFromFilePath(filePath: string): string {
-  return path.dirname(filePath).split(path.sep).pop() || "";
-}
-
 export function isReference(tokenValue: any): boolean {
   return (
     typeof tokenValue === "string" &&

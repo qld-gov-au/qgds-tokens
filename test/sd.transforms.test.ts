@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@jest/globals";
 import type { TransformedToken } from "style-dictionary/types";
-import { ScssColorReference } from "../src/sd.transforms";
+import { ScssColorReferenceTransform } from "../src/sd.transforms";
 
 describe("ScssColorReference", () => {
   it("scales a referenced color alpha while preserving the Sass variable reference", () => {
@@ -27,8 +27,8 @@ describe("ScssColorReference", () => {
       },
     };
 
-    expect(ScssColorReference.filter?.(token, {})).toBe(true);
-    expect(ScssColorReference.transform(token, {}, {})).toBe(
+    expect(ScssColorReferenceTransform.filter?.(token, {})).toBe(true);
+    expect(ScssColorReferenceTransform.transform(token, {}, {})).toBe(
       "color.scale($color-brand-neutral-07, $alpha: -90%)",
     );
   });

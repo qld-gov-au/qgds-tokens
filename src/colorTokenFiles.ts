@@ -111,6 +111,7 @@ export function categorizeColorTokenFiles(
   }
 
   const paletteModes = new Set<string>();
+
   for (const palette of palettes) {
     if (paletteModes.has(palette.mode)) {
       throw new Error(
@@ -125,6 +126,7 @@ export function categorizeColorTokenFiles(
       (left.extension ?? "").localeCompare(right.extension ?? "") ||
       left.mode.localeCompare(right.mode),
   );
+
   palettes.sort((left, right) => left.mode.localeCompare(right.mode));
 
   return { base, themes, palettes };

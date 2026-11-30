@@ -3,12 +3,16 @@ import { formats } from "style-dictionary/enums";
 import { DIST_DIR, TOKENS_DIR } from "./constants";
 import type { LogConfig } from "style-dictionary/types";
 import {
+  FORMAT_CSS_COLOR_VARIABLES,
   FORMAT_SCSS_VARIABLES_WITH_USE,
-  scssVariablesWithUse,
+  cssColorVariablesFormat,
+  scssVariablesWithUseFormat,
 } from "./sd.formats";
 
 const DIST_DIR_SCSS_COLOR = `${DIST_DIR}/scss/color`;
+const DIST_DIR_CSS = `${DIST_DIR}/css/`;
 const TOKENS_DIR_COLOR = `${TOKENS_DIR}/color`;
+const CSS_COLOR_FRAGMENT = "color-variables.css";
 const logConfig: LogConfig = {
   warnings: "warn", // 'warn' | 'error' | 'disabled'
   verbosity: "verbose", // 'default' | 'silent' | 'verbose'
@@ -54,7 +58,7 @@ export function getThemeColorsConfig(
     source: [sourcePathColorBase, themeSrc],
     hooks: {
       formats: {
-        [FORMAT_SCSS_VARIABLES_WITH_USE]: scssVariablesWithUse(themeSrc, [
+        [FORMAT_SCSS_VARIABLES_WITH_USE]: scssVariablesWithUseFormat(themeSrc, [
           '@use "../../base" as *;',
         ]),
       },
@@ -67,6 +71,46 @@ export function getThemeColorsConfig(
           {
             destination: "theme.scss",
             format: FORMAT_SCSS_VARIABLES_WITH_USE,
+          },
+        ],
+      },
+    },
+    log: logConfig,
+  };
+}
+
+/**
+ * @param {string} themeMode The Theme mode to emit.
+ * @param {string} [buildPath] The output directory for the CSS fragment.
+ * @param {string} [themeExtension] The Theme extension to use (optional).
+ * @returns {Config} A Style Dictionary config that emits CSS Theme variables.
+ */
+export function getCssThemeColorsConfig(
+  themeMode: string,
+  buildPath = DIST_DIR_CSS,
+  themeExtension?: string,
+): Config {
+  const themeSrc = sourcePathColorTheme(themeMode, themeExtension);
+
+  return {
+    source: [sourcePathColorBase, themeSrc],
+    hooks: {
+      formats: {
+        [FORMAT_CSS_COLOR_VARIABLES]: cssColorVariablesFormat(
+          themeSrc,
+          sourcePathColorBase,
+        ),
+      },
+    },
+    platforms: {
+      css: {
+        transformGroup: "custom/css",
+        prefix: "qgds",
+        buildPath,
+        files: [
+          {
+            destination: CSS_COLOR_FRAGMENT,
+            format: FORMAT_CSS_COLOR_VARIABLES,
           },
         ],
       },
@@ -101,7 +145,7 @@ export function getPaletteColorsConfig(
     ],
     hooks: {
       formats: {
-        [FORMAT_SCSS_VARIABLES_WITH_USE]: scssVariablesWithUse(
+        [FORMAT_SCSS_VARIABLES_WITH_USE]: scssVariablesWithUseFormat(
           paletteSrc,
           useStatements,
         ),
@@ -115,6 +159,49 @@ export function getPaletteColorsConfig(
           {
             destination: `palette-${paletteMode}.scss`,
             format: FORMAT_SCSS_VARIABLES_WITH_USE,
+          },
+        ],
+      },
+    },
+    log: logConfig,
+  };
+}
+
+/**
+ * @param {string} paletteMode The Palette mode to emit.
+ * @param {string} themeMode The Theme mode used to resolve Palette references.
+ * @param {string} [buildPath] The output directory for the CSS fragment.
+ * @param {string} [themeExtension] The Theme extension to use (optional).
+ * @returns {Config} A Style Dictionary config that emits CSS Palette variables.
+ */
+export function getCssPaletteColorsConfig(
+  paletteMode: string,
+  themeMode: string,
+  buildPath = DIST_DIR_CSS,
+  themeExtension?: string,
+): Config {
+  const themeSrc = sourcePathColorTheme(themeMode, themeExtension);
+  const paletteSrc = `${TOKENS_DIR_COLOR}/palette.${paletteMode}.tokens.json`;
+
+  return {
+    source: [sourcePathColorBase, themeSrc, paletteSrc],
+    hooks: {
+      formats: {
+        [FORMAT_CSS_COLOR_VARIABLES]: cssColorVariablesFormat(
+          paletteSrc,
+          sourcePathColorBase,
+        ),
+      },
+    },
+    platforms: {
+      css: {
+        transformGroup: "custom/css",
+        prefix: "qgds",
+        buildPath,
+        files: [
+          {
+            destination: CSS_COLOR_FRAGMENT,
+            format: FORMAT_CSS_COLOR_VARIABLES,
           },
         ],
       },
