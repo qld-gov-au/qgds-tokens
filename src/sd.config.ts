@@ -10,9 +10,7 @@ import {
 } from "./sd.formats";
 
 const DIST_DIR_SCSS_COLOR = `${DIST_DIR}/scss/color`;
-const DIST_DIR_CSS = `${DIST_DIR}/css/`;
 const TOKENS_DIR_COLOR = `${TOKENS_DIR}/color`;
-const CSS_COLOR_FRAGMENT = "color-variables.css";
 const logConfig: LogConfig = {
   warnings: "warn", // 'warn' | 'error' | 'disabled'
   verbosity: "verbose", // 'default' | 'silent' | 'verbose'
@@ -20,6 +18,7 @@ const logConfig: LogConfig = {
     brokenReferences: "throw", // 'throw' | 'console'
   },
 };
+const cssLogConfig: LogConfig = { ...logConfig, verbosity: "silent" };
 const sourcePathColorBase = `${TOKENS_DIR_COLOR}/base.tokens.json`;
 const sourcePathColorTheme = (themeMode: string, themeExtension?: string) =>
   `${TOKENS_DIR_COLOR}/theme.${themeExtension ? `${themeExtension}.` : ""}${themeMode}.tokens.json`;
@@ -81,13 +80,11 @@ export function getThemeColorsConfig(
 
 /**
  * @param {string} themeMode The Theme mode to emit.
- * @param {string} [buildPath] The output directory for the CSS fragment.
  * @param {string} [themeExtension] The Theme extension to use (optional).
  * @returns {Config} A Style Dictionary config that emits CSS Theme variables.
  */
 export function getCssThemeColorsConfig(
   themeMode: string,
-  buildPath = DIST_DIR_CSS,
   themeExtension?: string,
 ): Config {
   const themeSrc = sourcePathColorTheme(themeMode, themeExtension);
@@ -106,16 +103,14 @@ export function getCssThemeColorsConfig(
       css: {
         transformGroup: "custom/css",
         prefix: "qgds",
-        buildPath,
         files: [
           {
-            destination: CSS_COLOR_FRAGMENT,
             format: FORMAT_CSS_COLOR_VARIABLES,
           },
         ],
       },
     },
-    log: logConfig,
+    log: cssLogConfig,
   };
 }
 
@@ -170,14 +165,12 @@ export function getPaletteColorsConfig(
 /**
  * @param {string} paletteMode The Palette mode to emit.
  * @param {string} themeMode The Theme mode used to resolve Palette references.
- * @param {string} [buildPath] The output directory for the CSS fragment.
  * @param {string} [themeExtension] The Theme extension to use (optional).
  * @returns {Config} A Style Dictionary config that emits CSS Palette variables.
  */
 export function getCssPaletteColorsConfig(
   paletteMode: string,
   themeMode: string,
-  buildPath = DIST_DIR_CSS,
   themeExtension?: string,
 ): Config {
   const themeSrc = sourcePathColorTheme(themeMode, themeExtension);
@@ -197,15 +190,13 @@ export function getCssPaletteColorsConfig(
       css: {
         transformGroup: "custom/css",
         prefix: "qgds",
-        buildPath,
         files: [
           {
-            destination: CSS_COLOR_FRAGMENT,
             format: FORMAT_CSS_COLOR_VARIABLES,
           },
         ],
       },
     },
-    log: logConfig,
+    log: cssLogConfig,
   };
 }

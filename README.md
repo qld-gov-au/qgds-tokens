@@ -132,9 +132,14 @@ per palette mode for each Theme combination under `dist/scss/color/`. Generated
 Theme and Palette modules use Sass `@use` statements to keep token aliases as
 variable references.
 
-The CSS build writes one stylesheet per Theme variant: the root Theme to
-`dist/css/theme.css` and extensions to `dist/css/theme.<extension>.css`. Each
-stylesheet includes Theme and Palette variables, but not Base variables.
+The CSS build writes selector-scoped partials to `dist/css/`: one
+`_theme.<extension>.css` per Theme variant (using `_theme.default.css` for the
+root Theme), and one `_palette-<mode>.css` per Palette mode. Palette partials
+are built once and reused across Theme variants. It also assembles consumer
+bundles: `qgds-color.css` for the root Theme and
+`qgds-color.<extension>.css` for each extension. Each bundle contains Theme and
+Palette variables, but not Base variables.
+
 Theme aliases to Base are resolved; Palette references to Theme remain CSS
 custom-property references. The light Theme is the root default, the dark Theme
 is used by `prefers-color-scheme: dark`, and explicit
