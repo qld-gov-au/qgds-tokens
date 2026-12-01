@@ -2,6 +2,7 @@ import { readdir } from "node:fs/promises";
 import path from "node:path";
 import { TOKENS_DIR } from "../src/constants";
 import { buildCssColorTokens } from "../src/buildCssColorTokens";
+import { buildJsonColorTokens } from "../src/buildJsonColorTokens";
 import { buildScssColorTokens } from "../src/buildScssColorTokens";
 import { categorizeColorTokenFiles } from "../src/colorTokenFiles";
 
@@ -14,6 +15,7 @@ async function build(): Promise<void> {
 
   await buildScssColorTokens(tokenFiles);
   await buildCssColorTokens(tokenFiles);
+  await buildJsonColorTokens(tokenFiles);
 }
 
 build().catch((error: unknown) => {

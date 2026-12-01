@@ -1,16 +1,35 @@
 import { propertyFormatNames } from "style-dictionary/enums";
 import { formattedVariables } from "style-dictionary/utils";
-import type {
-  Dictionary,
-  FormatFn,
-  TransformedToken,
-} from "style-dictionary/types";
+import type { FormatFn, TransformedToken } from "style-dictionary/types";
 import path from "node:path";
 import { getFigmaComposedColorOpacity } from "./sd.transforms";
 import { isReference } from "./utils";
+import { getJsonColorToken } from "./jsonColorTokens";
 
 export const FORMAT_SCSS_VARIABLES_WITH_USE = "qgds/scss-variables-with-use";
 export const FORMAT_CSS_COLOR_VARIABLES = "qgds/css-color-variables";
+export const FORMAT_JSON_COLOR_TOKENS = "qgds/json-color-tokens";
+
+/**
+ * Creates a formatter that emits DTCG tokens from one source file.
+ * @param sourcePath The token source file whose tokens should be emitted.
+ * @returns A Style Dictionary format function.
+ */
+export const jsonColorTokensFormat =
+  (sourcePath: string, baseSourcePath: string): FormatFn =>
+  ({ dictionary }) => {
+    const sourceTokens = dictionary.allTokens.filter((token) =>
+      isSourceToken(token.filePath, sourcePath),
+    );
+    const tokens = Object.fromEntries(
+      sourceTokens.map((token) => [
+        token.name,
+        getJsonColorToken(token, dictionary.allTokens, baseSourcePath),
+      ]),
+    );
+
+    return `${JSON.stringify(tokens, null, 2)}\n`;
+  };
 
 /**
  * Creates a formatter that emits Sass variables from one source file with the specified `@use` statements.

@@ -4,8 +4,10 @@ import { DIST_DIR, TOKENS_DIR } from "./constants";
 import type { LogConfig } from "style-dictionary/types";
 import {
   FORMAT_CSS_COLOR_VARIABLES,
+  FORMAT_JSON_COLOR_TOKENS,
   FORMAT_SCSS_VARIABLES_WITH_USE,
   cssColorVariablesFormat,
+  jsonColorTokensFormat,
   scssVariablesWithUseFormat,
 } from "./sd.formats";
 
@@ -195,6 +197,41 @@ export function getCssPaletteColorsConfig(
             format: FORMAT_CSS_COLOR_VARIABLES,
           },
         ],
+      },
+    },
+    log: cssLogConfig,
+  };
+}
+
+/**
+ * @param sourceFiles Token source files needed to resolve this output.
+ * @param outputSourceFile The source file whose tokens should be emitted.
+ * @returns A Style Dictionary config that emits resolved DTCG JSON tokens.
+ */
+export function getJsonColorTokensConfig(
+  sourceFiles: string[],
+  outputSourceFile: string,
+  baseSourceFile: string,
+): Config {
+  const outputSourcePath = `${TOKENS_DIR_COLOR}/${outputSourceFile}`;
+  const baseSourcePath = `${TOKENS_DIR_COLOR}/${baseSourceFile}`;
+
+  return {
+    source: sourceFiles.map(
+      (sourceFile) => `${TOKENS_DIR_COLOR}/${sourceFile}`,
+    ),
+    hooks: {
+      formats: {
+        [FORMAT_JSON_COLOR_TOKENS]: jsonColorTokensFormat(
+          outputSourcePath,
+          baseSourcePath,
+        ),
+      },
+    },
+    platforms: {
+      json: {
+        transformGroup: "custom/json",
+        files: [{ format: FORMAT_JSON_COLOR_TOKENS }],
       },
     },
     log: cssLogConfig,

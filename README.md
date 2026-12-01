@@ -147,6 +147,16 @@ is used by `prefers-color-scheme: dark`, and explicit
 The default Palette is scoped to `:root` and `.qgds-palette-default`; other
 Palettes use `.qgds-palette-<mode>`.
 
+The JSON build writes one DTCG file per Theme mode to `dist/json/`, for example
+`theme.light.json` and `theme.dark.json`. Theme extensions add their name to
+the filename, for example `theme.qld-gov-legacy.light.json`. Token names are
+not prefixed. Each file contains Theme tokens at its root and Palette tokens
+under their Palette mode keys. Base tokens are used to resolve references but
+are not included. References to Theme tokens remain references, while
+references to Base tokens are resolved. Composed-color references are
+resolved, their opacity is applied to the resolved color alpha, and the QGDS
+composition extension is omitted from those output tokens.
+
 The build also compiles every generated SCSS module in memory with Dart Sass to
 verify its imports and syntax. The Theme extension name `default` is reserved
 for the root Theme output folder.

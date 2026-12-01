@@ -43,6 +43,36 @@ export function getFigmaComposedColorOpacity(
   return opacityPercent;
 }
 
+export function applyFigmaComposedColorOpacity(
+  token: TransformedToken,
+  resolvedValue: unknown,
+): unknown {
+  const opacityPercent = getFigmaComposedColorOpacity(token);
+  if (opacityPercent === undefined || opacityPercent === 100) {
+    return resolvedValue;
+  }
+  if (!isRecord(resolvedValue)) {
+    throw new Error(
+      `Composed color token "${token.name}" did not resolve to a color object.`,
+    );
+  }
+
+  const alpha = resolvedValue["alpha"] ?? 1;
+  if (
+    typeof alpha !== "number" ||
+    !Number.isFinite(alpha) ||
+    alpha < 0 ||
+    alpha > 1
+  ) {
+    throw new Error(`Token "${token.name}" has an invalid resolved alpha.`);
+  }
+
+  return {
+    ...resolvedValue,
+    alpha: (alpha * opacityPercent) / 100,
+  };
+}
+
 export const ScssColorReferenceTransform: Transform = {
   type: "value",
   name: "qgds/scss-color-reference",
