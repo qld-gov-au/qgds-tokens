@@ -8,6 +8,36 @@ import {
 import { isRecord, isReference } from "./utils";
 
 /**
+ * Adds a Palette mode to a color token name and updates aliases to same-Palette tokens.
+ */
+export function addPaletteToJsonColorToken(
+  tokenName: string,
+  token: Record<string, unknown>,
+  paletteName: string,
+  paletteTokenNames: Set<string>,
+): { name: string; token: Record<string, unknown> } {
+  const name = getPaletteColorTokenName(tokenName, paletteName);
+  const value = token["$value"];
+
+  if (typeof value !== "string" || !isReference(value)) {
+    return { name, token };
+  }
+
+  const referenceName = value.slice(1, -1).trim();
+  if (!paletteTokenNames.has(referenceName)) {
+    return { name, token };
+  }
+
+  return {
+    name,
+    token: {
+      ...token,
+      $value: `{${getPaletteColorTokenName(referenceName, paletteName)}}`,
+    },
+  };
+}
+
+/**
  * Produces a DTCG token while retaining Theme aliases and resolving Base aliases.
  */
 export function getJsonColorToken(
@@ -48,6 +78,8 @@ export function getJsonColorToken(
       ? originalValue
       : applyFigmaComposedColorOpacity(token, resolvedValue),
   };
+  // The output document declares the shared color type on its root group.
+  delete outputToken["$type"];
   // Style Dictionary adds this reference-path helper; it is not part of the DTCG token.
   delete outputToken["key"];
 
@@ -79,3 +111,16 @@ function removeComposedColorExtension(token: Record<string, unknown>): void {
 
 const isSourceToken = (tokenFilePath: string, sourcePath: string): boolean =>
   path.resolve(tokenFilePath) === path.resolve(sourcePath);
+
+function getPaletteColorTokenName(
+  tokenName: string,
+  paletteName: string,
+): string {
+  if (!tokenName.startsWith("color-")) {
+    throw new Error(
+      `Cannot add Palette "${paletteName}" to non-color token "${tokenName}".`,
+    );
+  }
+
+  return `color-${paletteName}-${tokenName.slice("color-".length)}`;
+}

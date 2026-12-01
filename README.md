@@ -149,13 +149,8 @@ Palettes use `.qgds-palette-<mode>`.
 
 The JSON build writes one DTCG file per Theme mode to `dist/json/`, for example
 `theme.light.json` and `theme.dark.json`. Theme extensions add their name to
-the filename, for example `theme.qld-gov-legacy.light.json`. Token names are
-not prefixed. Each file contains Theme tokens at its root and Palette tokens
-under their Palette mode keys. Base tokens are used to resolve references but
-are not included. References to Theme tokens remain references, while
-references to Base tokens are resolved. Composed-color references are
-resolved, their opacity is applied to the resolved color alpha, and the QGDS
-composition extension is omitted from those output tokens.
+the filename, for example `theme.qld-gov-legacy.light.json`. Each file contains Theme (brand, system) and Palette tokens defined at the root. Palette names are injected into the token name after "color" for example `color-background-success` becomes `color-bold-background-success` References to Base color tokens are resolved and base colors are omitted. Composed-color (ie colors with opacity) references are resolved, with opacity resolved to the color's alpha, so that the QGDS composition extension is omitted from
+those output tokens.
 
 The build also compiles every generated SCSS module in memory with Dart Sass to
 verify its imports and syntax. The Theme extension name `default` is reserved

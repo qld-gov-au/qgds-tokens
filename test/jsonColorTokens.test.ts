@@ -1,7 +1,10 @@
 import { describe, expect, it } from "@jest/globals";
 import type { TransformedToken } from "style-dictionary/types";
 import { QGDS_FIGMA_COMPOSED_COLOR_EXTENSION } from "../src/constants";
-import { getJsonColorToken } from "../src/jsonColorTokens";
+import {
+  addPaletteToJsonColorToken,
+  getJsonColorToken,
+} from "../src/jsonColorTokens";
 
 const BASE_SOURCE_PATH = "tokens/color/base.tokens.json";
 const COLOR_VALUE = {
@@ -39,11 +42,13 @@ describe("getJsonColorToken", () => {
     );
     const dictionaryTokens = [baseToken, baseAlias, themeToken, themeAlias];
 
-    expect(
-      getJsonColorToken(baseAlias, dictionaryTokens, BASE_SOURCE_PATH)[
-        "$value"
-      ],
-    ).toEqual(COLOR_VALUE);
+    const baseAliasOutput = getJsonColorToken(
+      baseAlias,
+      dictionaryTokens,
+      BASE_SOURCE_PATH,
+    );
+    expect(baseAliasOutput["$value"]).toEqual(COLOR_VALUE);
+    expect(baseAliasOutput["$type"]).toBeUndefined();
     expect(
       getJsonColorToken(baseAlias, dictionaryTokens, BASE_SOURCE_PATH)["key"],
     ).toBeUndefined();
@@ -84,6 +89,53 @@ describe("getJsonColorToken", () => {
     expect(output["$value"]).toEqual({ ...COLOR_VALUE, alpha: 0.1 });
     expect(output["$extensions"]).toEqual({
       "com.example.metadata": { source: "figma" },
+    });
+  });
+});
+
+describe("addPaletteToJsonColorToken", () => {
+  it("adds the Palette mode to the token name and same-Palette references", () => {
+    const paletteTokenNames = new Set([
+      "color-background-success",
+      "color-background-success-hover",
+    ]);
+
+    expect(
+      addPaletteToJsonColorToken(
+        "color-background-success",
+        { $value: { hex: "#ffffff" } },
+        "intense",
+        paletteTokenNames,
+      ),
+    ).toEqual({
+      name: "color-intense-background-success",
+      token: { $value: { hex: "#ffffff" } },
+    });
+
+    expect(
+      addPaletteToJsonColorToken(
+        "color-background-success-hover",
+        { $value: "{color-background-success}" },
+        "intense",
+        paletteTokenNames,
+      ),
+    ).toEqual({
+      name: "color-intense-background-success-hover",
+      token: { $value: "{color-intense-background-success}" },
+    });
+  });
+
+  it("leaves references to Theme tokens unchanged", () => {
+    expect(
+      addPaletteToJsonColorToken(
+        "color-background-success",
+        { $value: "{color-brand-success}" },
+        "intense",
+        new Set(["color-background-success"]),
+      ),
+    ).toEqual({
+      name: "color-intense-background-success",
+      token: { $value: "{color-brand-success}" },
     });
   });
 });

@@ -3,6 +3,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { DIST_DIR } from "./constants";
 import type { ColorTokenFiles } from "./colorTokenFiles";
+import { addPaletteToJsonColorToken } from "./jsonColorTokens";
 import { getJsonColorTokensConfig } from "./sd.config";
 import { isRecord } from "./utils";
 
@@ -54,19 +55,43 @@ export async function buildJsonColorTokens(
   for (const theme of tokenFiles.themes) {
     const themeLabel = `${theme.extension ? `${theme.extension} / ` : ""}${theme.mode}`;
     const themeSources = [tokenFiles.base, theme.fileName];
-    const output = await formatSource(
-      `Theme ${themeLabel}`,
-      themeSources,
-      theme.fileName,
-    );
+    const output: Record<string, unknown> = {
+      $type: "color",
+      ...(await formatSource(
+        `Theme ${themeLabel}`,
+        themeSources,
+        theme.fileName,
+      )),
+    };
 
-    // Nest each Palette beside the Theme tokens, under its own Palette mode key.
+    // Include each Palette mode in its token names so every token has a flat, unique key.
     for (const palette of tokenFiles.palettes) {
-      output[palette.mode] = await formatSource(
+      const paletteTokens = await formatSource(
         `Palette ${palette.mode} (${themeLabel})`,
         [...themeSources, palette.fileName],
         palette.fileName,
       );
+      const paletteTokenNames = new Set(Object.keys(paletteTokens));
+
+      for (const [tokenName, token] of Object.entries(paletteTokens)) {
+        if (!isRecord(token)) {
+          throw new Error(
+            `JSON Palette ${palette.mode} emitted an invalid token "${tokenName}".`,
+          );
+        }
+        const paletteToken = addPaletteToJsonColorToken(
+          tokenName,
+          token,
+          palette.mode,
+          paletteTokenNames,
+        );
+        if (Object.hasOwn(output, paletteToken.name)) {
+          throw new Error(
+            `JSON ${themeLabel} has a token name collision for "${paletteToken.name}".`,
+          );
+        }
+        output[paletteToken.name] = paletteToken.token;
+      }
     }
 
     // Keep Theme modes in separate files; extensions are part of the filename to avoid collisions.
