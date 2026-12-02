@@ -133,10 +133,11 @@ Theme and Palette modules use Sass `@use` statements to keep token aliases as
 variable references.
 
 The CSS build writes selector-scoped partials to `dist/css/`: one
-`_theme.<extension>.css` per Theme variant (using `_theme.default.css` for the
-root Theme), and one `_palette-<mode>.css` per Palette mode. Palette partials
-are built once and reused across Theme variants. It also assembles consumer
-bundles: `qgds-color.css` for the root Theme and
+`_color-theme.<extension>.css` per Theme variant (using
+`_color-theme.default.css` for the root Theme), and one
+`_color-palette-<mode>.css` per Palette mode. Palette partials are built once
+and reused across Theme variants. It also assembles consumer bundles:
+`qgds-color.css` for the root Theme and
 `qgds-color.<extension>.css` for each extension. Each bundle contains Theme and
 Palette variables, but not Base variables.
 
@@ -148,9 +149,21 @@ The default Palette is scoped to `:root` and `.qgds-palette-default`; other
 Palettes use `.qgds-palette-<mode>`.
 
 The JSON build writes one DTCG file per Theme mode to `dist/json/`, for example
-`theme.light.json` and `theme.dark.json`. Theme extensions add their name to
-the filename, for example `theme.qld-gov-legacy.light.json`. Each file contains Theme (brand, system) and Palette tokens defined at the root. Palette names are injected into the token name after "color" for example `color-background-success` becomes `color-bold-background-success` References to Base color tokens are resolved and base colors are omitted. Composed-color (ie colors with opacity) references are resolved, with opacity resolved to the color's alpha, so that the QGDS composition extension is omitted from
-those output tokens.
+`color-theme.light.json` and `color-theme.dark.json`. Theme extensions add
+their name to the filename, for example
+`color-theme.qld-gov-legacy.light.json`. Each file contains Theme and Palette
+tokens at the root. Palette names are inserted after `color` in each token
+name; for example, `color-background-success` becomes
+`color-bold-background-success`. Base references are resolved and Base tokens
+are omitted. Composed-color references are resolved, their opacity is applied
+to the resolved color alpha, and the QGDS composition extension is omitted.
+The root `$type: "color"` applies to every token in the file.
+
+The JavaScript build writes one ESM module per Theme mode to `dist/js/`, for
+example `color-theme.light.mjs`. Theme extensions are included in the filename,
+as in `color-theme.qld-gov-legacy.light.mjs`. Each module exports individual
+camelCase color constants with hex values, no QGDS prefix, and Palette names
+included in the token names.
 
 The build also compiles every generated SCSS module in memory with Dart Sass to
 verify its imports and syntax. The Theme extension name `default` is reserved

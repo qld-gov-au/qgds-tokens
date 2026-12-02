@@ -5,9 +5,11 @@ import type { LogConfig } from "style-dictionary/types";
 import {
   FORMAT_CSS_COLOR_VARIABLES,
   FORMAT_JSON_COLOR_TOKENS,
+  FORMAT_MJS_COLOR_TOKENS,
   FORMAT_SCSS_VARIABLES_WITH_USE,
   cssColorVariablesFormat,
   jsonColorTokensFormat,
+  mjsColorTokensFormat,
   scssVariablesWithUseFormat,
 } from "./sd.formats";
 
@@ -232,6 +234,41 @@ export function getJsonColorTokensConfig(
       json: {
         transformGroup: "custom/json",
         files: [{ format: FORMAT_JSON_COLOR_TOKENS }],
+      },
+    },
+    log: cssLogConfig,
+  };
+}
+
+/**
+ * @param sourceFiles Token source files needed to resolve this output.
+ * @param outputSourceFile The source file whose tokens should be emitted.
+ * @param paletteMode Optional Palette mode to include in exported token names.
+ * @returns A Style Dictionary config that emits resolved JavaScript color tokens.
+ */
+export function getMjsColorTokensConfig(
+  sourceFiles: string[],
+  outputSourceFile: string,
+  paletteMode?: string,
+): Config {
+  const outputSourcePath = `${TOKENS_DIR_COLOR}/${outputSourceFile}`;
+
+  return {
+    source: sourceFiles.map(
+      (sourceFile) => `${TOKENS_DIR_COLOR}/${sourceFile}`,
+    ),
+    hooks: {
+      formats: {
+        [FORMAT_MJS_COLOR_TOKENS]: mjsColorTokensFormat(
+          outputSourcePath,
+          paletteMode,
+        ),
+      },
+    },
+    platforms: {
+      mjs: {
+        transformGroup: "custom/mjs",
+        files: [{ format: FORMAT_MJS_COLOR_TOKENS }],
       },
     },
     log: cssLogConfig,

@@ -1,5 +1,5 @@
 import StyleDictionary from "style-dictionary";
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { DIST_DIR } from "./constants";
 import type { ColorTokenFiles } from "./colorTokenFiles";
@@ -95,7 +95,8 @@ export async function buildJsonColorTokens(
     }
 
     // Keep Theme modes in separate files; extensions are part of the filename to avoid collisions.
-    const outputFileName = `theme.${theme.extension ? `${theme.extension}.` : ""}${theme.mode}.json`;
+    const outputFileName = `color-theme.${theme.extension ? `${theme.extension}.` : ""}${theme.mode}.json`;
+
     await writeFile(
       path.join(jsonOutputDirectory, outputFileName),
       `${JSON.stringify(output, null, 2)}\n`,

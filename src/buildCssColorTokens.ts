@@ -147,7 +147,7 @@ export async function buildCssColorTokens(
     const themeStylesheet = `${themeSections.join("\n\n")}\n`;
     const themePartialPath = path.join(
       cssOutputDirectory,
-      `_theme.${extension || "default"}.css`,
+      `_color-theme.${extension || "default"}.css`,
     );
     await writeFile(themePartialPath, themeStylesheet);
   }
@@ -186,7 +186,7 @@ export async function buildCssColorTokens(
     const paletteStylesheet = `${cssRule(selector, variables)}\n`;
 
     await writeFile(
-      path.join(cssOutputDirectory, `_palette-${palette.mode}.css`),
+      path.join(cssOutputDirectory, `_color-palette-${palette.mode}.css`),
       paletteStylesheet,
     );
   }
@@ -195,7 +195,7 @@ export async function buildCssColorTokens(
   for (const extension of themesByExtension.keys()) {
     const themePartialPath = path.join(
       cssOutputDirectory,
-      `_theme.${extension || "default"}.css`,
+      `_color-theme.${extension || "default"}.css`,
     );
     const themeStylesheet = await readFile(themePartialPath, "utf8");
     const outputPath = path.join(
@@ -205,7 +205,7 @@ export async function buildCssColorTokens(
     const palettePartials = await Promise.all(
       orderedPalettes.map((palette) =>
         readFile(
-          path.join(cssOutputDirectory, `_palette-${palette.mode}.css`),
+          path.join(cssOutputDirectory, `_color-palette-${palette.mode}.css`),
           "utf8",
         ),
       ),

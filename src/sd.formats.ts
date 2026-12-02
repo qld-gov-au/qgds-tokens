@@ -5,10 +5,12 @@ import path from "node:path";
 import { getFigmaComposedColorOpacity } from "./sd.transforms";
 import { isReference } from "./utils";
 import { getJsonColorToken } from "./jsonColorTokens";
+import { getJsColorHex, getJsPaletteColorTokenName } from "./jsColorTokens";
 
 export const FORMAT_SCSS_VARIABLES_WITH_USE = "qgds/scss-variables-with-use";
 export const FORMAT_CSS_COLOR_VARIABLES = "qgds/css-color-variables";
 export const FORMAT_JSON_COLOR_TOKENS = "qgds/json-color-tokens";
+export const FORMAT_MJS_COLOR_TOKENS = "qgds/mjs-color-tokens";
 
 /**
  * Creates a formatter that emits DTCG tokens from one source file.
@@ -27,6 +29,35 @@ export const jsonColorTokensFormat =
         getJsonColorToken(token, dictionary.allTokens, baseSourcePath),
       ]),
     );
+
+    return `${JSON.stringify(tokens, null, 2)}\n`;
+  };
+
+/**
+ * Creates a formatter that emits resolved JavaScript color values from one source file.
+ * @param sourcePath The token source file whose tokens should be emitted.
+ * @param paletteName Optional Palette mode to include in exported token names.
+ * @returns A Style Dictionary format function.
+ */
+export const mjsColorTokensFormat =
+  (sourcePath: string, paletteName?: string): FormatFn =>
+  ({ dictionary }) => {
+    const sourceTokens = dictionary.allTokens.filter((token) =>
+      isSourceToken(token.filePath, sourcePath),
+    );
+    const tokens: Record<string, string> = {};
+
+    for (const token of sourceTokens) {
+      const name = paletteName
+        ? getJsPaletteColorTokenName(token.name, paletteName)
+        : token.name;
+      if (Object.hasOwn(tokens, name)) {
+        throw new Error(
+          `JavaScript output contains duplicate token "${name}".`,
+        );
+      }
+      tokens[name] = getJsColorHex(token);
+    }
 
     return `${JSON.stringify(tokens, null, 2)}\n`;
   };
