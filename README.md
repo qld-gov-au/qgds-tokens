@@ -88,7 +88,7 @@ placeholder values, then run the fetch command:
 ```bash
 cp .env.example .env
 # Edit .env and set FIGMA_FILE_KEY and FIGMA_ACCESS_TOKEN
-npm run figma:fetch
+npm run tokens:sync
 ```
 
 The command saves the unmodified API response to
@@ -100,23 +100,79 @@ precedence over values in `.env`.
 Normalize the saved response into one DTCG color document per collection mode:
 
 ```bash
-npm run figma:normalize
+npm run tokens:normalise
 ```
 
-Generated documents are written to `tokens/colors/`, for example
-`base.tokens.json`, `theme-light.tokens.json`, and `palette-default.tokens.json`.
+Generated documents are written to `tokens/color/`, for example
+`base.tokens.json`, `theme.light.tokens.json`, and `palette.default.tokens.json`.
+Local collections extending `Theme` are included as alternate Theme documents, for example
+`theme.qld-gov-legacy.light.tokens.json`.
 Direct color aliases remain references.
 Composed colors retain their color reference and store Figma's opacity
 percentage in a QGDS DTCG extension for the later Style Dictionary build to
 apply after resolving the color reference. The command validates all mode
 combinations before writing output.
 
+Validate the generated DTCG token files in `tokens/color/`, including values,
+names, aliases, cycles, and every Theme/Palette mode combination:
+
+```bash
+npm run tokens:validate
+```
+
+Build SCSS and CSS color outputs from the normalized files:
+
+```bash
+npm run build
+```
+
+The build discovers Base, Theme, and Palette files in `tokens/color/`. It writes
+Base once, one Theme module per theme mode and extension, and one Palette module
+per palette mode for each Theme combination under `dist/scss/color/`. Generated
+Theme and Palette modules use Sass `@use` statements to keep token aliases as
+variable references.
+
+The CSS build writes selector-scoped partials to `dist/css/`: one
+`_color-theme.<extension>.css` per Theme variant (using
+`_color-theme.default.css` for the root Theme), and one
+`_color-palette-<mode>.css` per Palette mode. Palette partials are built once
+and reused across Theme variants. It also assembles consumer bundles:
+`qgds-color.css` for the root Theme and
+`qgds-color.<extension>.css` for each extension. Each bundle contains Theme and
+Palette variables, but not Base variables.
+
+Theme aliases to Base are resolved; Palette references to Theme remain CSS
+custom-property references. The light Theme is the root default, the dark Theme
+is used by `prefers-color-scheme: dark`, and explicit
+`data-qgds-theme="<mode>"` or `.qgds-theme-<mode>` selectors take precedence.
+The default Palette is scoped to `:root` and `.qgds-palette-default`; other
+Palettes use `.qgds-palette-<mode>`.
+
+The JSON build writes one DTCG file per Theme mode to `dist/json/`, for example
+`color-theme.light.json` and `color-theme.dark.json`. Theme extensions add
+their name to the filename, for example
+`color-theme.qld-gov-legacy.light.json`. Each file contains Theme and Palette
+tokens at the root. Palette names are inserted after `color` in each token
+name; for example, `color-background-success` becomes
+`color-bold-background-success`. Base references are resolved and Base tokens
+are omitted. Composed-color references are resolved, their opacity is applied
+to the resolved color alpha, and the QGDS composition extension is omitted.
+The root `$type: "color"` applies to every token in the file.
+
+The JavaScript build writes one ESM module per Theme mode to `dist/js/`, for
+example `color-theme.light.mjs`. Theme extensions are included in the filename,
+as in `color-theme.qld-gov-legacy.light.mjs`. Each module exports individual
+camelCase color constants with hex values, no QGDS prefix, and Palette names
+included in the token names.
+
+The build also compiles every generated SCSS module in memory with Dart Sass to
+verify its imports and syntax. The Theme extension name `default` is reserved
+for the root Theme output folder.
+
 A fetch starts a fresh structured JSON Lines log at
-`logs/figma-pipeline.jsonl`; normalization appends to it, keeping both stages
-together. The log records pipeline stages, counts, and warnings such as
+`logs/figma-pipeline.jsonl`. The log records pipeline stages, counts, and warnings such as
 deleted-but-referenced variables and unresolved aliases. Composed color values
-are counted as informational data, not warnings. The log does not record access
-tokens or token values, and the `logs/` directory is ignored by Git.
+are counted as informational data, not warnings.
 
 <a id="continuous-integration"></a>
 

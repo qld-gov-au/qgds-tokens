@@ -1,14 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
-import {
-  FIGMA_EXPORTS_DIR,
-  PIPELINE_LOGS_DIR,
-  TOKENS_BUILD_DIR,
-} from "../src/constants";
+import { FIGMA_EXPORTS_DIR, LOGS_DIR, TOKENS_DIR } from "../src/constants";
 import { analyzeFigmaColorVariables } from "../src/filterFigmaColors";
 import { isFigmaLocalVariablesResponse } from "../src/fetchFigmaVariables";
-import { normalizeFigmaColors } from "../src/normalizeFigmaColors";
+import { normaliseFigmaColors } from "../src/normaliseFigmaColors";
 import {
   readLastPipelineLogEntry,
   writePipelineLog,
@@ -19,19 +15,14 @@ const inputPath = path.resolve(
   FIGMA_EXPORTS_DIR,
   "figma-variables.local.json",
 );
-const outputDirectory = path.resolve(process.cwd(), TOKENS_BUILD_DIR, "colors");
-const logPath = path.resolve(
-  process.cwd(),
-  PIPELINE_LOGS_DIR,
-  "figma-pipeline.jsonl",
-);
-
+const outputDirectory = path.resolve(process.cwd(), TOKENS_DIR, "color");
+const logPath = path.resolve(process.cwd(), LOGS_DIR, "figma-pipeline.jsonl");
 /**
  * Normalizes the saved Figma response and writes DTCG color documents.
  *
  * @throws {Error} If the source is missing/invalid, normalization fails, or output cannot be written.
  */
-async function normalizeSavedFigmaColors(): Promise<void> {
+async function tokensNormalise(): Promise<void> {
   let runId: string = randomUUID();
   let stage = "color-normalization";
   let analysisAlreadyLogged = false;
@@ -74,7 +65,7 @@ async function normalizeSavedFigmaColors(): Promise<void> {
       }
     }
 
-    const files = normalizeFigmaColors(rawResponse);
+    const files = normaliseFigmaColors(rawResponse);
     const tokenCount = files.reduce(
       (total, file) => total + Object.keys(file.tokens).length,
       0,
@@ -131,7 +122,7 @@ async function normalizeSavedFigmaColors(): Promise<void> {
   }
 }
 
-normalizeSavedFigmaColors().catch((error: unknown) => {
+tokensNormalise().catch((error: unknown) => {
   console.error("Figma color normalization failed:", error);
   process.exitCode = 1;
 });

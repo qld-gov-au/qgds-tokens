@@ -4,7 +4,7 @@ import type {
   LocalVariable,
   LocalVariableCollection,
 } from "@figma/rest-api-spec";
-import { normalizeFigmaColors } from "../src/normalizeFigmaColors";
+import { normaliseFigmaColors } from "../src/normaliseFigmaColors";
 
 /**
  * Creates a local Figma collection fixture.
@@ -76,6 +76,21 @@ function createResponse(): GetLocalVariablesResponse {
   const base = createCollection("base", "Base", ["default"]);
   const theme = createCollection("theme", "Theme", ["light", "dark"]);
   const palette = createCollection("palette", "Palette", ["default", "soft"]);
+  const brandTheme = createCollection("brand-theme", "Brand Theme", [
+    "light",
+    "dark",
+  ]);
+  brandTheme.isExtension = true;
+  brandTheme.parentVariableCollectionId = "theme";
+  brandTheme.modes = brandTheme.modes.map((mode, index) => ({
+    ...mode,
+    parentModeId: index === 0 ? "theme-light" : "theme-dark",
+  }));
+  brandTheme.variableOverrides = {
+    "theme-brand": {
+      "brand-theme-light": { type: "VARIABLE_ALIAS", id: "base-green" },
+    },
+  };
 
   return {
     status: 200,
@@ -85,6 +100,7 @@ function createResponse(): GetLocalVariablesResponse {
         base,
         theme,
         palette,
+        brandTheme,
       },
       variables: {
         baseBlue: createVariable("base-blue", "Color/Blue", "base", "COLOR", {
@@ -155,7 +171,7 @@ function createResponse(): GetLocalVariablesResponse {
 
 describe("normalizeFigmaColors", () => {
   it("generates one DTCG file per collection mode and preserves composition metadata", () => {
-    const files = normalizeFigmaColors(createResponse());
+    const files = normaliseFigmaColors(createResponse());
     const base = files.find((file) => file.collection === "Base");
     const themeLight = files.find(
       (file) => file.collection === "Theme" && file.mode === "light",
@@ -170,14 +186,19 @@ describe("normalizeFigmaColors", () => {
       (file) => file.collection === "Palette" && file.mode === "soft",
     );
 
-    expect(files).toHaveLength(5);
+    expect(files).toHaveLength(7);
     expect(base?.fileName).toBe("base.tokens.json");
-    expect(themeLight?.fileName).toBe("theme-light.tokens.json");
-    expect(themeDark?.fileName).toBe("theme-dark.tokens.json");
-    expect(paletteDefault?.fileName).toBe("palette-default.tokens.json");
-    expect(paletteSoft?.fileName).toBe("palette-soft.tokens.json");
+    expect(themeLight?.fileName).toBe("theme.light.tokens.json");
+    expect(themeDark?.fileName).toBe("theme.dark.tokens.json");
+    expect(paletteDefault?.fileName).toBe("palette.default.tokens.json");
+    expect(paletteSoft?.fileName).toBe("palette.soft.tokens.json");
     expect(themeLight?.tokens["color-brand"]?.$value).toBe("{color-blue}");
     expect(themeDark?.tokens["color-brand"]?.$value).toBe("{color-green}");
+    const extendedLight = files.find(
+      (file) => file.collection === "Brand Theme" && file.mode === "light",
+    );
+    expect(extendedLight?.fileName).toBe("theme.brand-theme.light.tokens.json");
+    expect(extendedLight?.tokens["color-brand"]?.$value).toBe("{color-green}");
     expect(paletteDefault?.tokens["color-overlay"]?.$value).toBe(
       "{color-brand}",
     );
@@ -207,7 +228,7 @@ describe("normalizeFigmaColors", () => {
       id: "palette-brand",
     };
 
-    expect(() => normalizeFigmaColors(response)).toThrow(
+    expect(() => normaliseFigmaColors(response)).toThrow(
       /Figma variable alias cycle detected/,
     );
   });
@@ -223,7 +244,7 @@ describe("normalizeFigmaColors", () => {
       id: "missing-color",
     };
 
-    expect(() => normalizeFigmaColors(response)).toThrow(
+    expect(() => normaliseFigmaColors(response)).toThrow(
       'Alias target "missing-color" does not exist in the Figma response.',
     );
   });
@@ -238,7 +259,7 @@ describe("normalizeFigmaColors", () => {
       { "base-default": { r: 0, g: 0, b: 1, a: 1 } },
     );
 
-    expect(() => normalizeFigmaColors(response)).toThrow(
+    expect(() => normaliseFigmaColors(response)).toThrow(
       /both normalize to "color-blue"/,
     );
   });
@@ -254,7 +275,7 @@ describe("normalizeFigmaColors", () => {
       opacity: 150,
     };
 
-    expect(() => normalizeFigmaColors(response)).toThrow(
+    expect(() => normaliseFigmaColors(response)).toThrow(
       /opacity outside the range 0 to 100 percent/,
     );
   });

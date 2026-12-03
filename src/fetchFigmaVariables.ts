@@ -1,14 +1,5 @@
 import type { GetLocalVariablesResponse } from "@figma/rest-api-spec";
-
-/**
- * Checks whether a value is a non-null, non-array object.
- *
- * @param value - Value to check.
- * @returns Whether the value is a record of unknown values.
- */
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
+import { isRecord } from "./utils";
 
 /**
  * Checks whether an unknown value has the expected successful local-variables response shape.

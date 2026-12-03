@@ -17,3 +17,7 @@ https://github.com/tokens-studio/types
 https://www.designtokens.org/tr/2025.10
 
 https://github.com/tokens-bruecke/figma-plugin
+
+https://github.com/figma/plugin-samples/blob/main/variables-import-export/README.md
+
+https://github.com/style-dictionary/style-dictionary/tree/main/examples

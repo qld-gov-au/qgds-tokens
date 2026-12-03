@@ -185,6 +185,36 @@ describe("filterFigmaColorVariables", () => {
     );
   });
 
+  it("includes local extensions whose parent is the Theme collection", () => {
+    const response = createResponse();
+    const extension = createCollection("brand-theme", "Brand Theme");
+    extension.isExtension = true;
+    extension.parentVariableCollectionId = "theme";
+    response.meta.variableCollections["brand-theme"] = extension;
+    const paletteExtension = createCollection(
+      "palette-extension",
+      "Palette Extension",
+    );
+    paletteExtension.isExtension = true;
+    paletteExtension.parentVariableCollectionId = "palette";
+    response.meta.variableCollections["palette-extension"] = paletteExtension;
+    response.meta.variables["brand-color"] = createVariable(
+      "brand-color",
+      "Brand/Accent",
+      "brand-theme",
+    );
+
+    const analysis = analyzeFigmaColorVariables(response);
+    const filtered = filterFigmaColorVariables(response);
+
+    expect(analysis.selectedColorVariables).toBe(4);
+    expect(filtered.meta.variableCollections["brand-theme"]).toBe(extension);
+    expect(
+      filtered.meta.variableCollections["palette-extension"],
+    ).toBeUndefined();
+    expect(filtered.meta.variables["brand-color"]).toBeDefined();
+  });
+
   it("excludes deleted variables and reports deleted and unresolved aliases", () => {
     const response = createResponse();
     const deleted = createVariable("deleted-color", "Brand/Deleted", "base");

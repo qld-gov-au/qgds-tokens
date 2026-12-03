@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { FIGMA_EXPORTS_DIR, PIPELINE_LOGS_DIR } from "../src/constants";
+import { FIGMA_EXPORTS_DIR, LOGS_DIR } from "../src/constants";
 import {
   analyzeFigmaColorVariables,
   filterFigmaColorVariables,
@@ -17,11 +17,7 @@ const outputPath = path.resolve(
   FIGMA_EXPORTS_DIR,
   "figma-variables.local.json",
 );
-const logPath = path.resolve(
-  process.cwd(),
-  PIPELINE_LOGS_DIR,
-  "figma-pipeline.jsonl",
-);
+const logPath = path.resolve(process.cwd(), LOGS_DIR, "figma-pipeline.jsonl");
 
 /**
  * Returns an error message with the Figma access token removed.
@@ -44,7 +40,7 @@ function getSafeErrorMessage(
  *
  * @throws {Error} If the required environment variables are missing or fetching/writing fails.
  */
-async function syncFigmaVariables(): Promise<void> {
+async function tokensSync(): Promise<void> {
   let stage = "configuration";
   let accessToken: string | undefined;
   await resetPipelineLog();
@@ -166,7 +162,7 @@ async function syncFigmaVariables(): Promise<void> {
   }
 }
 
-syncFigmaVariables().catch((error: unknown) => {
+tokensSync().catch((error: unknown) => {
   console.error("Figma variable sync failed:", error);
   process.exitCode = 1;
 });

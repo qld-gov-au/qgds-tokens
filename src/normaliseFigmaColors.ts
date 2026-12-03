@@ -2,20 +2,22 @@ import type {
   GetLocalVariablesResponse,
   LocalVariable,
   LocalVariableCollection,
-  RGB,
-  RGBA,
-  VariableAlias,
-  VariableComposedColor,
 } from "@figma/rest-api-spec";
-import { COLOR_COLLECTIONS } from "./constants";
+import {
+  COLOR_COLLECTIONS,
+  QGDS_FIGMA_COMPOSED_COLOR_EXTENSION,
+} from "./constants";
 import { filterFigmaColorVariables } from "./filterFigmaColors";
-
-export type DtcgColorValue = {
-  colorSpace: "srgb";
-  components: [number, number, number];
-  alpha: number;
-  hex: string;
-};
+import {
+  isComposedColor,
+  isFigmaColor,
+  isVariableAlias,
+  toDtcgColor,
+  toModeSlug,
+  toTokenName,
+} from "./utils";
+import type { DtcgColorValue } from "./types";
+export type { DtcgColorValue } from "./types";
 
 export type DtcgColorToken = {
   $type: "color";
@@ -32,162 +34,21 @@ export type DtcgColorDocument = Record<string, DtcgColorToken>;
 
 export type NormalizedColorFile = {
   fileName: string;
-  collection: (typeof COLOR_COLLECTIONS)[number];
+  collection: string;
   mode: string;
   tokens: DtcgColorDocument;
 };
 
-export const QGDS_FIGMA_COMPOSED_COLOR_EXTENSION = "com.qld.gov.au.qgds-tokens";
-
 type ResolvedValue =
-  | { type: "COLOR"; value: DtcgColorValue }
-  | { type: "FLOAT"; value: number };
+  { type: "COLOR"; value: DtcgColorValue } | { type: "FLOAT"; value: number };
 
 type ColorCollectionName = (typeof COLOR_COLLECTIONS)[number];
 type CollectionEntry = {
   id: string;
-  name: ColorCollectionName;
+  name: string;
   collection: LocalVariableCollection;
 };
-type ModeNames = Record<ColorCollectionName, string>;
 type VariableResolver = (variableId: string) => ResolvedValue;
-
-/**
- * Checks whether a value is a non-null object.
- *
- * @param value - Value to inspect.
- * @returns Whether the value is a non-null object.
- */
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-/**
- * Checks whether a value is a Figma variable alias.
- *
- * @param value - Value to inspect.
- * @returns Whether the value is a variable alias.
- */
-function isVariableAlias(value: unknown): value is VariableAlias {
-  return (
-    isRecord(value) &&
-    value["type"] === "VARIABLE_ALIAS" &&
-    typeof value["id"] === "string"
-  );
-}
-
-/**
- * Checks whether a value is a literal Figma RGB or RGBA color.
- *
- * @param value - Value to inspect.
- * @returns Whether the value contains numeric red, green, and blue channels.
- */
-function isFigmaColor(value: unknown): value is RGB | RGBA {
-  return (
-    isRecord(value) &&
-    typeof value["r"] === "number" &&
-    typeof value["g"] === "number" &&
-    typeof value["b"] === "number"
-  );
-}
-
-/**
- * Checks whether a value is a composed Figma color.
- *
- * @param value - Value to inspect.
- * @returns Whether the value contains color and opacity components.
- */
-function isComposedColor(value: unknown): value is VariableComposedColor {
-  return isRecord(value) && "color" in value && "opacity" in value;
-}
-
-/**
- * Converts a Figma path into the required lowercase, hyphen-separated token name.
- *
- * @param variableName - Slash-separated Figma variable name.
- * @returns The normalized DTCG token name.
- * @throws {Error} If the variable name has an empty or unusable path segment.
- */
-function toTokenName(variableName: string): string {
-  const segments = variableName.split("/").map((segment) =>
-    segment
-      .trim()
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-|-$/g, ""),
-  );
-
-  if (segments.some((segment) => !segment)) {
-    throw new Error(
-      `Cannot convert Figma variable name "${variableName}" to a token name.`,
-    );
-  }
-
-  return segments.join("-");
-}
-
-/**
- * Converts a mode name into a lowercase filename segment.
- *
- * @param modeName - Figma mode name.
- * @returns A hyphen-separated filename segment.
- * @throws {Error} If the mode name has no usable characters.
- */
-function toModeSlug(modeName: string): string {
-  const slug = modeName
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
-
-  if (!slug) {
-    throw new Error(
-      `Cannot convert Figma mode name "${modeName}" to a filename.`,
-    );
-  }
-  return slug;
-}
-
-/**
- * Converts a literal Figma RGB/RGBA value into a DTCG sRGB color value.
- *
- * @param color - Literal Figma color.
- * @returns A DTCG color value with a six-digit hex fallback.
- * @throws {Error} If a color component or alpha is outside the valid sRGB range.
- */
-function toDtcgColor(color: RGB | RGBA): DtcgColorValue {
-  const components: [number, number, number] = [color.r, color.g, color.b];
-  const alpha = "a" in color ? color.a : 1;
-
-  if (
-    components.some(
-      (component) =>
-        !Number.isFinite(component) || component < 0 || component > 1,
-    ) ||
-    !Number.isFinite(alpha) ||
-    alpha < 0 ||
-    alpha > 1
-  ) {
-    throw new Error(
-      "Figma color components and opacity must be between 0 and 1.",
-    );
-  }
-
-  const hex = `#${components
-    .map((component) =>
-      Math.round(component * 255)
-        .toString(16)
-        .padStart(2, "0"),
-    )
-    .join("")}`;
-
-  return {
-    colorSpace: "srgb",
-    components,
-    alpha,
-    hex,
-  };
-}
 
 /**
  * Creates a value resolver for one active Base, Theme, and Palette mode combination.
@@ -196,15 +57,17 @@ function toDtcgColor(color: RGB | RGBA): DtcgColorValue {
  * @param collectionsById - Selected collection names keyed by ID.
  * @param activeModes - Active mode IDs keyed by collection ID.
  * @param selectedCollectionIds - IDs of selected local collections.
- * @param modeNames - Active mode names keyed by collection name.
+ * @param modeNames - Active mode names keyed by collection ID.
+ * @param valueOverrides - Active extended-collection values keyed by variable ID.
  * @returns A resolver that follows aliases and detects cycles.
  */
 function createVariableResolver(
   variablesById: ReadonlyMap<string, LocalVariable>,
-  collectionsById: ReadonlyMap<string, ColorCollectionName>,
+  collectionsById: ReadonlyMap<string, string>,
   activeModes: ReadonlyMap<string, string>,
   selectedCollectionIds: ReadonlySet<string>,
-  modeNames: ModeNames,
+  modeNames: ReadonlyMap<string, string>,
+  valueOverrides: ReadonlyMap<string, unknown> = new Map(),
 ): VariableResolver {
   const resolvedCache = new Map<string, ResolvedValue>();
   const resolving = new Set<string>();
@@ -250,17 +113,17 @@ function createVariableResolver(
     if (!Object.hasOwn(variable.valuesByMode, modeId)) {
       const collectionName = collectionsById.get(variable.variableCollectionId);
       throw new Error(
-        `Variable "${variable.name}" has no value for active mode "${collectionName ? modeNames[collectionName] : modeId}".`,
+        `Variable "${variable.name}" in collection "${collectionName ?? variable.variableCollectionId}" has no value for active mode "${modeNames.get(variable.variableCollectionId) ?? modeId}".`,
       );
     }
 
     resolving.add(variableId);
     resolvingStack.push(variableId);
     try {
-      const resolved = resolveVariableValue(
-        variable,
-        variable.valuesByMode[modeId],
-      );
+      const value = valueOverrides.has(variable.id)
+        ? valueOverrides.get(variable.id)
+        : variable.valuesByMode[modeId];
+      const resolved = resolveVariableValue(variable, value);
       resolvedCache.set(variableId, resolved);
       return resolved;
     } finally {
@@ -401,33 +264,33 @@ function validateModeCombination(
 /**
  * Builds one DTCG document for a selected collection mode.
  *
- * @param entry - Selected collection and its ID.
- * @param modeId - Active mode ID for the collection.
- * @param variables - Selected color variables.
+ * @param variables - Variables to include in this collection-mode document.
+ * @param activeModes - Active mode IDs keyed by collection ID.
  * @param tokenNameById - Normalized names keyed by variable ID.
  * @param resolveVariable - Resolver for the active combination.
- * @returns The collection's DTCG tokens for this mode.
+ * @param valueOverrides - Values that override the variables' active modes.
+ * @returns The DTCG tokens for this mode.
  * @throws {Error} If a value or alias cannot be represented in the output.
  */
 function createCollectionModeTokens(
-  entry: CollectionEntry,
-  modeId: string,
   variables: LocalVariable[],
+  activeModes: ReadonlyMap<string, string>,
   tokenNameById: ReadonlyMap<string, string>,
   resolveVariable: VariableResolver,
+  valueOverrides: ReadonlyMap<string, unknown> = new Map(),
 ): DtcgColorDocument {
   const tokens: DtcgColorDocument = {};
-  const collectionVariables = variables.filter(
-    (variable) => variable.variableCollectionId === entry.id,
-  );
 
-  for (const variable of collectionVariables) {
-    if (!Object.hasOwn(variable.valuesByMode, modeId)) {
+  for (const variable of variables) {
+    const modeId = activeModes.get(variable.variableCollectionId);
+    if (!modeId || !Object.hasOwn(variable.valuesByMode, modeId)) {
       throw new Error(
         `Color variable "${variable.name}" has no value for active mode "${modeId}".`,
       );
     }
-    const value = variable.valuesByMode[modeId];
+    const value = valueOverrides.has(variable.id)
+      ? valueOverrides.get(variable.id)
+      : variable.valuesByMode[modeId];
     const tokenName = tokenNameById.get(variable.id);
     if (!tokenName) {
       throw new Error(
@@ -541,7 +404,7 @@ function getCollectionEntry(
  * @returns One normalized DTCG document per collection mode.
  * @throws {Error} If names collide, mode values are missing, or aliases cannot be resolved.
  */
-export function normalizeFigmaColors(
+export function normaliseFigmaColors(
   response: GetLocalVariablesResponse,
 ): NormalizedColorFile[] {
   const filteredResponse = filterFigmaColorVariables(response);
@@ -555,6 +418,19 @@ export function normalizeFigmaColors(
     }
     return { id: entry[0], name, collection: entry[1] };
   });
+  const theme = getCollectionEntry(collectionEntries, "Theme");
+  const extensionEntries = Object.entries(collections)
+    .filter(
+      ([, collection]) =>
+        collection.isExtension &&
+        collection.parentVariableCollectionId === theme.id,
+    )
+    .map(([id, collection]) => ({
+      id,
+      name: collection.name,
+      collection,
+    }));
+  const allCollectionEntries = [...collectionEntries, ...extensionEntries];
   const variables = Object.values(filteredResponse.meta.variables).sort(
     (left, right) => left.name.localeCompare(right.name),
   );
@@ -583,14 +459,31 @@ export function normalizeFigmaColors(
       variable,
     ]),
   );
-  const selectedCollectionIds = new Set(collectionEntries.map(({ id }) => id));
+  const selectedCollectionIds = new Set(
+    allCollectionEntries.map(({ id }) => id),
+  );
   const collectionsById = new Map(
-    collectionEntries.map(({ id, name }) => [id, name]),
+    allCollectionEntries.map(({ id, name }) => [id, name]),
   );
   const outputFiles = new Map<string, NormalizedColorFile>();
   const base = getCollectionEntry(collectionEntries, "Base");
-  const theme = getCollectionEntry(collectionEntries, "Theme");
   const palette = getCollectionEntry(collectionEntries, "Palette");
+  const rootCollectionIds = new Set(collectionEntries.map(({ id }) => id));
+  const variablesByCollection = new Map<string, LocalVariable[]>();
+  for (const variable of variables) {
+    const collectionVariables =
+      variablesByCollection.get(variable.variableCollectionId) ?? [];
+    collectionVariables.push(variable);
+    variablesByCollection.set(
+      variable.variableCollectionId,
+      collectionVariables,
+    );
+  }
+  const getVariablesForCollection = (collectionId: string): LocalVariable[] =>
+    variablesByCollection.get(collectionId) ?? [];
+  const rootVariables = collectionEntries.flatMap(({ id }) =>
+    getVariablesForCollection(id),
+  );
 
   for (const baseMode of base.collection.modes) {
     for (const themeMode of theme.collection.modes) {
@@ -600,11 +493,11 @@ export function normalizeFigmaColors(
           [theme.id, themeMode.modeId],
           [palette.id, paletteMode.modeId],
         ]);
-        const modeNames: ModeNames = {
-          Base: baseMode.name,
-          Theme: themeMode.name,
-          Palette: paletteMode.name,
-        };
+        const modeNames = new Map([
+          [base.id, baseMode.name],
+          [theme.id, themeMode.name],
+          [palette.id, paletteMode.name],
+        ]);
         const resolveVariable = createVariableResolver(
           variablesById,
           collectionsById,
@@ -613,7 +506,7 @@ export function normalizeFigmaColors(
           modeNames,
         );
         validateModeCombination(
-          variables,
+          rootVariables,
           activeModes,
           tokenNameById,
           resolveVariable,
@@ -636,9 +529,8 @@ export function normalizeFigmaColors(
           }
 
           const tokens = createCollectionModeTokens(
-            entry,
-            modeId,
-            variables,
+            getVariablesForCollection(entry.id),
+            activeModes,
             tokenNameById,
             resolveVariable,
           );
@@ -646,7 +538,7 @@ export function normalizeFigmaColors(
           const modeSuffix =
             entry.name === "Base" && entry.collection.modes.length === 1
               ? ""
-              : `-${toModeSlug(mode.name)}`;
+              : `.${toModeSlug(mode.name)}`;
           const fileName = `${collectionSlug}${modeSuffix}.tokens.json`;
           const existingFile = outputFiles.get(fileName);
           if (
@@ -670,8 +562,96 @@ export function normalizeFigmaColors(
     }
   }
 
+  for (const entry of extensionEntries) {
+    const extensionVariables = getVariablesForCollection(entry.id);
+    const extensionSlug = toModeSlug(entry.name);
+
+    for (const extensionMode of entry.collection.modes) {
+      const parentMode = theme.collection.modes.find(
+        (mode) => mode.modeId === extensionMode.parentModeId,
+      );
+      if (!parentMode) {
+        throw new Error(
+          `Theme extension "${entry.name}" mode "${extensionMode.name}" does not map to a Theme mode.`,
+        );
+      }
+      const parentModeId = parentMode.modeId;
+
+      const overrides = new Map<string, unknown>();
+      for (const [variableId, valuesByMode] of Object.entries(
+        entry.collection.variableOverrides ?? {},
+      )) {
+        if (Object.hasOwn(valuesByMode, extensionMode.modeId)) {
+          overrides.set(variableId, valuesByMode[extensionMode.modeId]);
+        }
+      }
+
+      for (const baseMode of base.collection.modes) {
+        for (const paletteMode of palette.collection.modes) {
+          const activeModes = new Map([
+            [base.id, baseMode.modeId],
+            [theme.id, parentModeId],
+            [palette.id, paletteMode.modeId],
+            [entry.id, extensionMode.modeId],
+          ]);
+          const modeNames = new Map([
+            [base.id, baseMode.name],
+            [theme.id, parentMode.name],
+            [palette.id, paletteMode.name],
+            [entry.id, extensionMode.name],
+          ]);
+          const resolveVariable = createVariableResolver(
+            variablesById,
+            collectionsById,
+            activeModes,
+            new Set([...rootCollectionIds, entry.id]),
+            modeNames,
+            overrides,
+          );
+          const themeVariables = getVariablesForCollection(theme.id);
+          const extensionDocumentVariables = [
+            ...themeVariables,
+            ...extensionVariables,
+          ];
+          validateModeCombination(
+            [...rootVariables, ...extensionVariables],
+            activeModes,
+            tokenNameById,
+            resolveVariable,
+          );
+
+          const tokens = createCollectionModeTokens(
+            extensionDocumentVariables,
+            activeModes,
+            tokenNameById,
+            resolveVariable,
+            overrides,
+          );
+          const fileName = `theme.${extensionSlug}.${toModeSlug(extensionMode.name)}.tokens.json`;
+          const existingFile = outputFiles.get(fileName);
+          if (
+            existingFile &&
+            JSON.stringify(existingFile.tokens) !== JSON.stringify(tokens)
+          ) {
+            throw new Error(
+              `Theme extension "${entry.name}" mode "${extensionMode.name}" has values that depend on another collection mode.`,
+            );
+          }
+          if (!existingFile) {
+            outputFiles.set(fileName, {
+              fileName,
+              collection: entry.name,
+              mode: extensionMode.name,
+              tokens,
+            });
+          }
+        }
+      }
+    }
+  }
+
   const collectionOrder = new Map(
-    collectionEntries.map(({ name }, index) => [name, index]),
+    allCollectionEntries.map(({ name }, index) => [name, index]),
   );
   return [...outputFiles.values()].sort((left, right) => {
     const collectionOrderDifference =
@@ -681,8 +661,9 @@ export function normalizeFigmaColors(
       return collectionOrderDifference;
     }
 
-    const modes = collectionEntries.find(({ name }) => name === left.collection)
-      ?.collection.modes;
+    const modes = allCollectionEntries.find(
+      ({ name }) => name === left.collection,
+    )?.collection.modes;
     return (
       (modes?.findIndex((mode) => mode.name === left.mode) ?? 0) -
       (modes?.findIndex((mode) => mode.name === right.mode) ?? 0)

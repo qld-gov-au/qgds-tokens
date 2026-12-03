@@ -1,9 +1,9 @@
 import type {
   GetLocalVariablesResponse,
   LocalVariableCollection,
-  VariableAlias,
 } from "@figma/rest-api-spec";
 import { COLOR_COLLECTIONS } from "./constants";
+import { isComposedColor, isRecord, isVariableAlias } from "./utils";
 
 export type FigmaColorFilterIssue = {
   code:
@@ -35,10 +35,10 @@ function hasUnderscorePrefixedSegment(name: string): boolean {
 }
 
 /**
- * Selects the unique local collection for each supported collection name.
+ * Selects the unique local Base, Theme, and Palette collections and their local direct Theme extensions.
  *
  * @param response - Successful local variables response from Figma.
- * @returns The selected local collections keyed by collection ID.
+ * @returns Root color collections and local direct Theme extensions keyed by ID.
  * @throws {Error} If a required collection is missing or has an ambiguous name.
  */
 function getColorCollections(
@@ -65,24 +65,28 @@ function getColorCollections(
     collections[collectionId] = collection;
   }
 
-  return collections;
-}
-
-/**
- * Checks whether a value is a Figma variable alias.
- *
- * @param value - Figma variable value to inspect.
- * @returns Whether the value is a variable alias.
- */
-function isVariableAlias(value: unknown): value is VariableAlias {
-  return (
-    typeof value === "object" &&
-    value !== null &&
-    "type" in value &&
-    value.type === "VARIABLE_ALIAS" &&
-    "id" in value &&
-    typeof value.id === "string"
+  const themeEntry = Object.entries(collections).find(
+    ([, collection]) => collection.name === "Theme",
   );
+  if (!themeEntry) {
+    throw new Error('Missing matched Figma collection "Theme".');
+  }
+  const [themeId] = themeEntry;
+
+  for (const [id, collection] of Object.entries(
+    response.meta.variableCollections,
+  )) {
+    if (
+      !collection.remote &&
+      collection.isExtension &&
+      collection.parentVariableCollectionId === themeId &&
+      !hasUnderscorePrefixedSegment(collection.name)
+    ) {
+      collections[id] = collection;
+    }
+  }
+
+  return collections;
 }
 
 /**
@@ -96,16 +100,16 @@ function getAliasTargets(value: unknown): { part: string; id: string }[] {
     return [{ part: "value", id: value.id }];
   }
 
-  if (typeof value !== "object" || value === null || !("color" in value)) {
+  if (!isRecord(value) || !("color" in value)) {
     return [];
   }
 
   const aliases: { part: string; id: string }[] = [];
-  if (isVariableAlias(value.color)) {
-    aliases.push({ part: "color", id: value.color.id });
+  if (isVariableAlias(value["color"])) {
+    aliases.push({ part: "color", id: value["color"].id });
   }
-  if ("opacity" in value && isVariableAlias(value.opacity)) {
-    aliases.push({ part: "opacity", id: value.opacity.id });
+  if ("opacity" in value && isVariableAlias(value["opacity"])) {
+    aliases.push({ part: "opacity", id: value["opacity"].id });
   }
   return aliases;
 }
@@ -174,12 +178,7 @@ export function analyzeFigmaColorVariables(
     const modes = modesByCollection.get(variable.variableCollectionId);
     for (const [modeId, value] of Object.entries(variable.valuesByMode)) {
       const modeName = modes?.get(modeId) ?? modeId;
-      if (
-        typeof value === "object" &&
-        value !== null &&
-        "color" in value &&
-        "opacity" in value
-      ) {
+      if (isComposedColor(value)) {
         composedColorValues += 1;
       }
 
@@ -221,10 +220,10 @@ export function analyzeFigmaColorVariables(
 }
 
 /**
- * Selects local color variables from the Base, Theme, and Palette collections.
+ * Selects local color variables from the Base, Theme, Palette, and direct Theme extensions.
  *
  * @param response - Successful local variables response from Figma.
- * @returns A new response containing only selected collections and visible color variables.
+ * @returns A new response containing the root collections, direct Theme extensions, and visible color variables.
  * @throws {Error} If a required collection is missing or has an ambiguous name.
  */
 export function filterFigmaColorVariables(
