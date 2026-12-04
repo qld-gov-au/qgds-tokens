@@ -1,9 +1,9 @@
 {
   "name": "@qld-gov-au/qgds-tokens",
-  "version": "4.0.0",
-  "description": "This repository is configured to sync tokens via Figma.",
-  "main": "dist/index.js",
-  "types": "dist/index.d.ts",
+  "version": "4.0.0-alpha.0",
+  "author": "QGDS-Team",
+  "license": "ISC",
+  "description": "This repository fetches Queensland Government Design System (QGDS) design tokens via Figma REST API, normalises the variables to JSON format and outputs to specific platforms (scss, css, js and json) for consumers.",
   "scripts": {
     "prepare": "npm run build",
     "build": "ts-node scripts/build.ts",
@@ -42,12 +42,16 @@
     "README.md",
     "package.json"
   ],
+  "exports": {
+    "./css/*": "./dist/css/*",
+    "./scss/*": "./dist/scss/*",
+    "./js/*": "./dist/js/*",
+    "./json/*": "./dist/json/*"
+  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/qld-gov-au/qgds-tokens.git"
   },
-  "author": "QGDS-Team",
-  "license": "ISC",
   "bugs": {
     "url": "https://github.com/qld-gov-au/qgds-tokens/issues"
   }
