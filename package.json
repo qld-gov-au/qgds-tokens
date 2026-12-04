@@ -7,6 +7,7 @@
   "scripts": {
     "prepare": "npm run build",
     "build": "ts-node scripts/build.ts",
+    "tokens": "npm run tokens:sync && npm run tokens:normalise && npm run tokens:validate",
     "tokens:sync": "ts-node scripts/tokensSync.ts",
     "tokens:normalise": "ts-node scripts/tokensNormalise.ts",
     "tokens:validate": "ts-node scripts/tokensValidate.ts",
