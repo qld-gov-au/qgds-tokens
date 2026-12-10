@@ -55,7 +55,7 @@ jobs:
 
       - uses: actions/setup-node@v4 #setup registry to github package repo
         with:
-          node-version: 20
+          node-version-file: .nvmrc
 
 
       - name: npm ci (don't run prepare)

@@ -4,6 +4,17 @@
   "author": "QGDS-Team",
   "license": "ISC",
   "description": "This repository fetches Queensland Government Design System (QGDS) design tokens via Figma REST API, normalises the variables to JSON format and outputs to specific platforms (scss, css, js and json) for consumers.",
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": ">=26.14.0",
+      "onFail": "error"
+    },
+    "packageManager": {
+      "name": "npm",
+      "onFail": "error"
+    }
+  },
   "scripts": {
     "prepare": "npm run build",
     "build": "ts-node scripts/build.ts",
@@ -20,9 +31,10 @@
   "devDependencies": {
     "@figma/rest-api-spec": "0.47.0",
     "@types/jest": "^29.5.14",
-    "@types/node": "^22.20.7",
+    "@types/node": "^26.6.11",
     "design-tokens-format-module": "^0.11.2",
     "jest": "^29.7.0",
+    "jest-util": "^29.7.0",
     "prettier": "^3.10.1",
     "rimraf": "^6.1.4",
     "sass": "^1.108.2",

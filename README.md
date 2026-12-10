@@ -64,6 +64,27 @@ This package serves as the **Queensland Government’s baseline design token sys
 
 ### 📦 Install & build
 
+Use Node.js 26.14.0 or later. NVM is highly recommended to manage installed node versions.
+
+- [nvm](https://github.com/nvm-sh/nvm)
+- [nvm for Windows](https://github.com/nvm-windows/nvm)
+
+The required node version is stored in `.nvmrc` file. NVM users can install and use this version with the following commands:
+
+```bash
+nvm install
+nvm use
+```
+
+NVM for windows users use the following:
+
+```bash
+nvm install $(cat .nvmrc)
+nvm use $(cat .nvmrc)
+```
+
+Install and build the project once correct node version is running.
+
 ```bash
 npm install
 npm run build
@@ -92,9 +113,8 @@ npm run tokens:sync
 ```
 
 The command saves the unmodified API response to
-`figma-exports/figma-variables.local.json`. This local response file is ignored
-by Git. The `.env` file is also ignored; do not commit credentials or add them
-to source files. Environment variables already set in the process take
+`figma-exports/figma-variables.local.json`. The `.env` file is gitignored; do not commit credentials or add them
+to source files. Any environment variables already set in the process take
 precedence over values in `.env`.
 
 Normalize the saved response into one DTCG color document per collection mode:
@@ -108,7 +128,7 @@ Generated documents are written to `tokens/color/`, for example
 Local collections extending `Theme` are included as alternate Theme documents, for example
 `theme.qld-gov-legacy.light.tokens.json`.
 Direct color aliases remain references.
-Composed colors retain their color reference and store Figma's opacity
+Composed colors (A Figma color type composed of a color value plus opacity) retain their color reference and store Figma's opacity
 percentage in a QGDS DTCG extension for the later Style Dictionary build to
 apply after resolving the color reference. The command validates all mode
 combinations before writing output.
@@ -120,7 +140,7 @@ names, aliases, cycles, and every Theme/Palette mode combination:
 npm run tokens:validate
 ```
 
-Build SCSS and CSS color outputs from the normalized files:
+Build all platform outputs from the normalized files:
 
 ```bash
 npm run build
@@ -165,14 +185,9 @@ as in `color-theme.qld-gov-legacy.light.mjs`. Each module exports individual
 camelCase color constants with hex values, no QGDS prefix, and Palette names
 included in the token names.
 
-The build also compiles every generated SCSS module in memory with Dart Sass to
-verify its imports and syntax. The Theme extension name `default` is reserved
-for the root Theme output folder.
-
 A fetch starts a fresh structured JSON Lines log at
 `logs/figma-pipeline.jsonl`. The log records pipeline stages, counts, and warnings such as
-deleted-but-referenced variables and unresolved aliases. Composed color values
-are counted as informational data, not warnings.
+deleted-but-referenced variables and unresolved aliases.
 
 <a id="continuous-integration"></a>
 
