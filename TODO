@@ -9,7 +9,7 @@ Done — CSS
 Done — Javascript
 Done — JSON
 Done — Import Theme extended collections as custom theme token files, applying mode-specific overrides.
-Prepare the qgds-tokens npm package and verify its packed contents.
+Done — Prepare the qgds-tokens npm package and verify its packed contents.
 Add GitHub Actions CI for tests, validation, and builds.
 Add gated npm publishing after deciding on the release trigger.
 Document setup, usage, and releases.
