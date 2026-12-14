@@ -146,6 +146,8 @@ Build all platform outputs from the normalized files:
 npm run build
 ```
 
+The build validates the token files before generating outputs.
+
 The build discovers Base, Theme, and Palette files in `tokens/color/`. It writes
 Base once, one Theme module per theme mode and extension, and one Palette module
 per palette mode for each Theme combination under `dist/scss/color/`. Generated
@@ -194,8 +196,12 @@ deleted-but-referenced variables and unresolved aliases.
 ### ⚙️ Continuous integration
 
 ```bash
-npm run ci
+npm ci
+npm test
 ```
+
+`npm ci` runs the package's `prepare` script, which validates the tokens and
+builds the outputs before the tests run.
 
 ---
 
