@@ -2,6 +2,8 @@ export const DIST_DIR = "./dist";
 
 export const TOKENS_DIR = "./tokens";
 
+export const TOKENS_STATIC_DIR = "./src/tokens";
+
 export const FIGMA_EXPORTS_DIR = "./figma-exports";
 
 export const LOGS_DIR = "./logs";

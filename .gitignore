@@ -6,7 +6,8 @@
 *.tokens.json.original
 IGNOREME.md
 dist/
-.env
+.env*
+!.env.example
 /figma-exports/figma-variables.local.json
 /logs/
 /dist-example/
