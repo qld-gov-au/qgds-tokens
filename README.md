@@ -2,23 +2,16 @@
 
 ## 📖 On this page:
 
-- 🎨 [What are 'design tokens'](#what-are-design-tokens)
-- 🚀 [Getting started](#getting-started)
-  - 📦 [Install & build](#install--build)
-  - ✅ [Running tests](#run-tests)
-  - 🔄 [Fetching Figma variables](#fetching-figma-variables)
-  - ⚙️ [Continuous integration](#continuous-integration)
-- 🧩 [Extending design tokens](#extending-design-tokens)
-  - ✏️ [Create your own theme](#create-your-own-theme)
-  - 📁 [Files to update](#files-to-update)
-  - 🛠️ [After creating a custom theme](#after-creating-a-custom-theme)
-- 🔄 [Tokens Studio integration](#tokens-studio-integration)
-- 📚 [Additional resources](#additional-resources)
-- 📦 [Publishing](#publishing)
-
----
-
-<a id="what-are-design-tokens"></a>
+- 🎨 [What are 'design tokens'](#-what-are-design-tokens)
+- 🚀 [Getting started](#-getting-started)
+  - 📦 [Install & build](#-install--build)
+  - ✅ [Running tests](#-running-tests)
+  - 🔄 [Syncing Figma variables](#-syncing-figma-variables)
+  - ⚙️ [Continuous integration](#-ci-cd)
+- 🧩 [Creating a custom theme](#-creating-a-custom-theme)
+- 👾 [Tokens Studio integration](#-tokens-studio-integration)
+- 📚 [Additional resources](#-additional-resources)
+- 📦 [Publishing](#-publishing)
 
 ## 🎨 What are 'design tokens'?
 
@@ -54,13 +47,9 @@ This package serves as the **Queensland Government’s baseline design token sys
 - ✅ Versioned and built into pipelines
 - ✅ Source-controlled for audit and collaboration
 
----
-
-<a id="getting-started"></a>
+[Back to top](#)
 
 ## 🚀 Getting started
-
-<a id="install--build"></a>
 
 ### 📦 Install & build
 
@@ -90,25 +79,19 @@ npm install
 npm run build
 ```
 
-<a id="run-tests"></a>
-
 ### ✅ Running tests
 
 ```bash
 npm run test
 ```
 
-<a id="fetching-figma-variables"></a>
+### 🔄 Syncing Figma variables
 
-### 🔄 Fetching Figma variables
-
-The local variables endpoint requires a Figma file key and an access token with
-`file_variables:read` permission. Copy `.env.example` to `.env` and replace its
-placeholder values, then run the fetch command:
+To fetch Figma variables and sync them to your tokens directory, you will need a Figma file key and an access token with
+`file_variables:read` permission. If this is your first time fetching variables, copy `.env.example` to `.env` and replace its
+placeholder values. Once the variables have been set up, you can run the sync command:
 
 ```bash
-cp .env.example .env
-# Edit .env and set FIGMA_FILE_KEY and FIGMA_ACCESS_TOKEN
 npm run tokens:sync
 ```
 
@@ -191,81 +174,24 @@ A fetch starts a fresh structured JSON Lines log at
 `logs/figma-pipeline.jsonl`. The log records pipeline stages, counts, and warnings such as
 deleted-but-referenced variables and unresolved aliases.
 
-<a id="continuous-integration"></a>
+[Back to top](#)
 
-### ⚙️ Continuous integration
+## 🧩 Creating a Custom Theme
 
-```bash
-npm ci
-npm test
-```
+- TODO
 
-`npm ci` runs the package's `prepare` script, which validates the tokens and
-builds the outputs before the tests run.
+[Back to top](#)
 
----
+## 👾 Tokens Studio integration
 
-<a id="extending-design-tokens"></a>
-
-## 🧩 Extending Design Tokens
-
-<a id="create-your-own-theme"></a>
-
-### ✏️ Create your own theme
-
-You can fork this repository and create your own theme by extending the design tokens.
-
-1. **Fork this repo**
-2. **Switch to the example branch** for guidance:
-
-```bash
-git checkout custom-tokens-and-themes-example
-```
-
-Your forked files will remain untouched when pulling updates from the upstream repo.
-
----
-
-<a id="files-to-update"></a>
-
-### 📁 Files to update
-
-To register a custom theme, update the following:
-
-- `./$metadata.json`
-- `./$themes.json`
-
-📌 See the `custom-tokens-and-themes-example` branch for examples.
-
----
-
-<a id="after-creating-a-custom-theme"></a>
-
-### 🛠️ After creating a custom theme
-
-Run the following to validate:
-
-```bash
-npm run build
-npm run test
-npm run build:package
-```
-
-✅ You should see no errors.
-
----
-
-<a id="additional-resources"></a>
+Since v4 This repo no longer supports integration with the Figma plugin Tokens Studio, since it is no longer part of QGDS designers workflow.
 
 ## 📚 Additional resources
 
 - 📘 [Style Dictionary Documentation](https://github.com/amzn/style-dictionary)
-- 🔧 [Style Dictionary Transforms for Tokens Studio](https://github.com/tokens-studio/sd-transforms)
 - ✅ [Sotec Solutions Online Design Token Validator](https://designtoken-validator.sotec-solutions.com/)
 
----
-
-<a id="publishing"></a>
+[Back to top](#)
 
 ## 📦 Publishing
 
@@ -276,4 +202,4 @@ There are **two publish subsystems**:
 
 Ensure you are authenticated correctly before publishing.
 
----
+[Back to top](#)
